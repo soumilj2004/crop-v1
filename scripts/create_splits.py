@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/create_splits.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Earlier simple train/val/test splitter for one folder.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 import os
 import shutil
 import random
@@ -5,6 +15,8 @@ from pathlib import Path
 
 random.seed(42)
 
+# --- create_splits -----------------------------------------------------------
+# Splits images into train / val / test folders.
 def create_splits(raw_dir, split_dir, train_ratio=0.7, val_ratio=0.15, test_ratio=0.15):
     """Create train/val/test splits from raw directory."""
     raw_path = Path(raw_dir)

@@ -1,3 +1,17 @@
+# =============================================================================
+# FILE: scripts/normalize_lwdcd.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Converts the raw LWDCD2020 wheat images (jpg / jfif / png / gif) into
+#   clean RGB JPEGs with a capped size, skipping corrupt files, so they can be
+#   merged into training.
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/normalize_lwdcd.py
+# =============================================================================
+
 """
 Normalize LWDCD2020 raw images into clean RGB JPEGs for training.
 
@@ -16,6 +30,8 @@ REPO = Path(os.environ.get("CROPGUARD_BASE", str(Path(__file__).resolve().parent
 CLASS_ALIAS = {}  # keep original folder names; mapping happens at merge time
 
 
+# --- normalize ---------------------------------------------------------------
+# Converts every image to RGB JPEG and reports how many were done/skipped.
 def normalize(src_dir: Path, out_dir: Path, max_side: int = 1024, quality: int = 90):
     src_dir = Path(src_dir)
     out_dir = Path(out_dir)

@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/train_parallel.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Launches several training jobs in parallel processes.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """Launch all training jobs in parallel using multiprocessing."""
 import subprocess
 import sys
@@ -6,6 +16,8 @@ import time
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
+# --- train_model -------------------------------------------------------------
+# Runs one training job (used by the process pool).
 def train_model(args):
     """Train a single model."""
     crop, epochs = args

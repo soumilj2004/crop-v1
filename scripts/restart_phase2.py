@@ -1,4 +1,19 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/restart_phase2.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Restarts Phase 2 fine-tuning from the best saved checkpoint with a fresh
+#   optimizer and a cosine learning-rate schedule. Used when we wanted more
+#   fine-tuning epochs without redoing Phase 1. Results are appended to the
+#   same history file so /model-info stays consistent.
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/restart_phase2.py --model wheat --lr 2e-5 --epochs 20
+# =============================================================================
+
 """Phase-2 fine-tuning restart with full LR control (bypasses resume LR clobber).
 
 Loads the best checkpoint, unfreezes the last N blocks, trains with a fresh
@@ -39,6 +54,9 @@ ARCH = "efficientnet_b0"
 RCKPT = MODELS_DIR / f"{MODEL}_restart_checkpoint.pt"
 
 
+# --- restart_phase2 ----------------------------------------------------------
+# Load best checkpoint -> unfreeze last N blocks -> train again -> save
+# whenever validation accuracy improves.
 def restart_phase2(lr=2e-5, epochs=20, unfreeze_n=7, resume=False, model=MODEL, arch=ARCH):
     num_classes = len(ALL_CLASSES[model])
     best_path = MODELS_DIR / f"{model}_efficientnet_best.pt"

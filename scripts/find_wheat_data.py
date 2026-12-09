@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/find_wheat_data.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Tries direct downloads from several web sources to find wheat images.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Download wheat disease images from multiple web sources.
 Uses direct URL downloads instead of HuggingFace.
@@ -25,6 +35,8 @@ except ImportError:
     print("Need: pip install requests Pillow")
 
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     hash_md5 = hashlib.md5()
     with open(path, "rb") as f:

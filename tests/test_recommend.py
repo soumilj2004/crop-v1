@@ -1,3 +1,20 @@
+# =============================================================================
+# FILE: tests/test_recommend.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Automatic unit tests (pytest) for the recommendation engine. They check,
+#   for every disease and stage, that the right kind of advice comes back -
+#   for example:
+#     - Loose Smut and Crown & Root Rot never recommend a useless foliar spray,
+#     - Tungro advice is vector (leafhopper) control, not a chemical cure,
+#     - hot + humid weather gives HIGH risk for fungal diseases,
+#     - missing weather gives UNKNOWN risk instead of a guess,
+#     - unknown crops / diseases raise a clear error.
+#
+# HOW TO RUN:
+#   python -m pytest tests/ -v
+# =============================================================================
+
 """
 Unit tests for CropGuard AI recommendation engine.
 Tests cover all diseases, stages, edge cases, and critical assertions.
@@ -11,9 +28,13 @@ from cropguard_ai.recommend.engine import (
 from cropguard_ai.weather.client import WeatherData
 
 
+# --- TestRecommendationEngine ------------------------------------------------
+# All tests are grouped in this class; each test_* method is one check.
 class TestRecommendationEngine:
     """Test the recommendation engine logic."""
     
+    # --- TestRecommendationEngine.engine -------------------------------------
+    # Fixture: gives every test a fresh recommendation engine.
     @pytest.fixture
     def engine(self):
         return get_engine()

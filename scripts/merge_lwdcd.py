@@ -1,3 +1,17 @@
+# =============================================================================
+# FILE: scripts/merge_lwdcd.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Adds the extra LWDCD2020 wheat field images to the TRAINING split only.
+#   Validation and test stay untouched so the benchmark remains honest. Files
+#   get an 'lwdcd_' prefix so their source is visible. Safe to run twice.
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/merge_lwdcd.py
+# =============================================================================
+
 """
 Merge normalized LWDCD2020 images into the wheat TRAIN split only.
 
@@ -23,6 +37,8 @@ CLASS_MAP = {
 }
 
 
+# --- merge -------------------------------------------------------------------
+# Copies normalised LWDCD images into data/split/wheat/train/<class>/.
 def merge(norm_dir: Path, split_dir: Path, crop: str = "wheat"):
     norm_dir = Path(norm_dir)
     split_dir = Path(split_dir)

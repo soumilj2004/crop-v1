@@ -1,3 +1,25 @@
+# =============================================================================
+# FILE: scripts/leakproof_bootstrap.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Builds the train / validation / test folders with ZERO data leakage
+#   (no image may appear in more than one split, otherwise test accuracy
+#   would be inflated).
+#     1. Scan all images and compute an MD5 hash (a fingerprint of the file
+#        contents) for each.
+#     2. Remove exact duplicates GLOBALLY, before splitting.
+#     3. Clean labels (merge rust variants into Leaf Rust, drop classes we do
+#        not support such as Septoria and Powdery Mildew).
+#     4. Shuffle with seed 42 and split each class 70% / 15% / 15%.
+#     5. Verify no hash appears in two splits, and save hash manifests so
+#        anyone can audit the split.
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/leakproof_bootstrap.py
+# =============================================================================
+
 """
 LEAKPROOF DATA PIPELINE - Guarantees zero train/val/test leakage
 - Global deduplication BEFORE splitting
@@ -12,11 +34,13 @@ from pathlib import Path
 REPO = Path(os.environ.get("CROPGUARD_BASE", str(Path(__file__).resolve().parents[1])))
 
 # ======= CONFIG =======
+# 70% train, 15% validation, 15% test.
 SPLIT_RATIOS = (0.70, 0.15, 0.15)  # train/val/test
 SEED = 42
 VALID_EXTS = {'.jpg', '.jpeg', '.png', '.bmp', '.jfif'}
 
 # Label cleaning: map known bad labels to correct ones or discard
+# None = discard this class; a string = rename to that class.
 LABEL_CLEAN_MAP = {
     # Known mislabels from earlier data pulls
     "Septoria": None,           # DISCARD - not in our 4-class scheme
@@ -41,8 +65,12 @@ LABEL_CLEAN_MAP = {
 TARGET_CLASSES = ["Crown & Root Rot", "Healthy", "Leaf Rust", "Loose Smut"]
 
 # ======= UTILITIES =======
+# --- log ---------------------------------------------------------------------
+# Prints a tagged progress message.
 def log(msg): print(f"[LEAKPROOF] {msg}", flush=True)
 
+# --- file_hash ---------------------------------------------------------------
+# MD5 fingerprint of a file's bytes. Two identical images give the same hash.
 def file_hash(path):
     """MD5 hash of file contents"""
     h = hashlib.md5()
@@ -51,6 +79,8 @@ def file_hash(path):
             h.update(chunk)
     return h.hexdigest()
 
+# --- scan_images -------------------------------------------------------------
+# Lists every image under a folder with its hash and its original label.
 def scan_images(root):
     """Return list of (path, hash, original_label) for all images under root"""
     results = []
@@ -63,10 +93,14 @@ def scan_images(root):
                 results.append((img, original_label))
     return results
 
+# --- clean_label -------------------------------------------------------------
+# Applies LABEL_CLEAN_MAP to one label.
 def clean_label(original):
     """Apply label cleaning map"""
     return LABEL_CLEAN_MAP.get(original, original)
 
+# --- verify_zero_overlap -----------------------------------------------------
+# Checks that no image hash is shared between train, val and test.
 def verify_zero_overlap(splits_dict):
     """Verify zero hash overlap between any splits"""
     hashes = {split: set() for split in splits_dict}
@@ -86,6 +120,8 @@ def verify_zero_overlap(splits_dict):
     log("Zero overlap verified across " + str(len(splits_dict)) + " splits")
     return True
 
+# --- save_manifest -----------------------------------------------------------
+# Writes the list of hashes in each split to disk (audit trail).
 def save_manifest(split_name, items, out_dir):
     """Save hash manifest for audit"""
     manifest = []
@@ -101,6 +137,8 @@ def save_manifest(split_name, items, out_dir):
     log(f"Manifest saved: {out_path} ({len(manifest)} images)")
 
 # ======= MAIN PIPELINE =======
+# --- main --------------------------------------------------------------------
+# Runs the whole pipeline: scan -> dedup -> clean -> split -> verify -> save.
 def main():
     random.seed(SEED)
     

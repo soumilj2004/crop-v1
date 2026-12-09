@@ -1,3 +1,14 @@
+# =============================================================================
+# FILE: scripts/update_dashboard.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   One-off edit script: renamed the data-bootstrap phase to the leak-proof
+#   bootstrap inside the dashboard/orchestrator files.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 with open(r'C:\CropGuardAI\cropguard_ai\scripts\training_dashboard.py', 'r', encoding='utf-8') as f:
     content = f.read()
 

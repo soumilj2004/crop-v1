@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/check_hsv_labels.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Prints how many images got each stage label, per disease.
+#
+# ROLE: tiny check script used during development to print counts or
+#       numbers. Not part of the app.
+# =============================================================================
+
 import json
 from collections import Counter
 from pathlib import Path

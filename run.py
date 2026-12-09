@@ -1,4 +1,19 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: run.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   One-click launcher for the desktop version of CropGuard AI.
+#     1. Installs any missing Python packages from requirements.txt.
+#     2. Checks that the trained model files exist in models/.
+#     3. Starts the FastAPI server (api/main.py) in the background.
+#     4. Opens the app in its own window (pywebview), or in the normal web
+#        browser if that is not available.
+#
+# HOW TO RUN:
+#   python run.py        (or double-click run.bat on Windows)
+# =============================================================================
+
 """
 CropGuard AI - Desktop App Launcher
 Starts FastAPI server and opens native window via pywebview.
@@ -17,6 +32,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
+# --- install_requirements ----------------------------------------------------
+# Installs packages listed in requirements.txt that are missing.
 def install_requirements():
     """Install missing packages from requirements.txt."""
     req_file = PROJECT_ROOT / "requirements.txt"
@@ -38,6 +55,8 @@ def install_requirements():
     except Exception as e:
         print(f"Warning: Could not verify/install dependencies: {e}")
 
+# --- check_models ------------------------------------------------------------
+# Makes sure every required .pt model file is present.
 def check_models():
     """Verify all required model files exist."""
     from inference import ModelManager
@@ -56,6 +75,8 @@ def check_models():
         return False
     return True
 
+# --- start_api_server --------------------------------------------------------
+# Starts the web server in a background thread.
 def start_api_server():
     """Start the FastAPI server in a background thread."""
     import uvicorn
@@ -73,6 +94,8 @@ def start_api_server():
     )
     server = uvicorn.Server(config)
     
+    # --- start_api_server.run_server -----------------------------------------
+    # Runs the uvicorn web server (called inside a background thread).
     def run_server():
         server.run()
     
@@ -93,6 +116,8 @@ def start_api_server():
     print("WARNING: API server health check timeout")
     return False
 
+# --- open_desktop_window -----------------------------------------------------
+# Shows the app in a native desktop window.
 def open_desktop_window():
     """Open the app in a native pywebview window."""
     try:
@@ -122,6 +147,8 @@ def open_desktop_window():
         print("Falling back to browser...")
         return False
 
+# --- open_in_browser ---------------------------------------------------------
+# Fallback: opens the app in the default browser.
 def open_in_browser():
     """Fallback: open in default browser."""
     import webbrowser
@@ -133,6 +160,8 @@ def open_in_browser():
     except KeyboardInterrupt:
         print("\nShutting down...")
 
+# --- main --------------------------------------------------------------------
+# Runs the steps above in order.
 def main():
     print("=" * 50)
     print("  CropGuard AI - Desktop App")

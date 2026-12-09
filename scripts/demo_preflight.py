@@ -1,4 +1,20 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/demo_preflight.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Pre-demo safety check. Sends every image in a folder to the RUNNING server
+#   (/analyze) and reports what the models really predict, so we know before a
+#   review which images work. It can also build an offline backup HTML page
+#   from those real results in case the laptop or network fails. Nothing is
+#   faked - every value comes from the live API.
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/demo_preflight.py <image folder>   (server must be running)
+# =============================================================================
+
 """
 CropGuard AI - demo pre-flight and offline backup builder.
 
@@ -51,6 +67,8 @@ EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 # ---------------------------------------------------------------- collection
 
+# --- collect -----------------------------------------------------------------
+# Finds the images to test; the folder name is the expected class.
 def collect(root: Path):
     """Return [(path, expected_class_or_None)] sorted by class then name."""
     out = []
@@ -61,6 +79,8 @@ def collect(root: Path):
     return out
 
 
+# --- norm --------------------------------------------------------------------
+# Loose name comparison (e.g. 'Crown_and_Root_Rot' == 'Crown & Root Rot').
 def norm(s):
     """Loose class-name comparison: 'Crown_and_Root_Rot' == 'Crown & Root Rot'."""
     if not s:
@@ -71,6 +91,8 @@ def norm(s):
 
 # ---------------------------------------------------------------- API calls
 
+# --- analyze -----------------------------------------------------------------
+# Posts one image to /analyze and returns the JSON answer.
 def analyze(api: str, path: Path, timeout: int):
     with open(path, "rb") as fh:
         files = {"file": (path.name, fh, "image/jpeg")}
@@ -79,6 +101,8 @@ def analyze(api: str, path: Path, timeout: int):
     return r.json()
 
 
+# --- thumb_data_uri ----------------------------------------------------------
+# Small thumbnail embedded in the HTML page.
 def thumb_data_uri(path: Path, box: int) -> str:
     im = Image.open(path).convert("RGB")
     im.thumbnail((box, box))
@@ -89,6 +113,8 @@ def thumb_data_uri(path: Path, box: int) -> str:
 
 # ---------------------------------------------------------------- reporting
 
+# --- report ------------------------------------------------------------------
+# Prints a table: expected vs predicted, confidence, correct or not.
 def report(rows):
     print()
     print("  " + "-" * 96)
@@ -254,6 +280,8 @@ show(0);
 """
 
 
+# --- build_page --------------------------------------------------------------
+# Writes the offline backup HTML page from the real results.
 def build_page(runs, api, out: Path):
     payload = {
         "captured_at": datetime.now().strftime("%d %b %Y, %H:%M"),
@@ -284,6 +312,8 @@ def build_page(runs, api, out: Path):
 
 # ---------------------------------------------------------------- main
 
+# --- main --------------------------------------------------------------------
+# Reads options, runs all images, prints the report, builds the page.
 def main():
     ap = argparse.ArgumentParser(description="CropGuard AI demo pre-flight + offline backup builder")
     ap.add_argument("--images", required=True, help="folder of demo images (searched recursively)")

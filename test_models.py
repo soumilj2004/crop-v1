@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: test_models.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Loads each saved model file and checks it can predict, as a quick sanity
+#   test after training.
+#
+# ROLE: development check, not part of the app.
+# =============================================================================
+
 import torch
 from torchvision import models
 from pathlib import Path
@@ -13,6 +23,8 @@ transform = transforms.Compose([
     transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
 ])
 
+# --- load_efficientnet -------------------------------------------------------
+# Builds an EfficientNet-B0 with our head and loads a saved model file.
 def load_efficientnet(model_path, num_classes):
     model = models.efficientnet_b0(weights=None)
     in_features = model.classifier[1].in_features

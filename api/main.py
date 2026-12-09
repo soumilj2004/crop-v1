@@ -1,3 +1,34 @@
+# =============================================================================
+# FILE: api/main.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   This is the web server (backend) of CropGuard AI, built with FastAPI.
+#   The browser page sends a leaf photo here, and this file runs the full
+#   pipeline and sends back the answer as JSON.
+#
+# THE MAIN ENDPOINT - POST /analyze  (one photo in, full diagnosis out):
+#   1. Crop router decides rice or wheat.
+#   2. The matching disease model names the disease (or Healthy).
+#   3. If diseased, the stage step estimates early / mid / late.
+#   4. Live weather is fetched for the current location.
+#   5. The recommendation engine picks the treatment plan for that
+#      disease + stage and rates the weather risk.
+#
+# OTHER ENDPOINTS:
+#   /health      which models are available
+#   /predict     disease only, when the crop is already known
+#   /recommend   treatment from typed-in values (no photo)
+#   /weather     current weather only
+#   /model-info  validation accuracy read from the training history files
+#   /diseases    list of diseases supported for a crop
+#   /static/...  serves the HTML pages (demo.html etc.)
+#
+# HOW TO RUN:
+#   cd cropguard_ai
+#   python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+#   then open http://127.0.0.1:8000/static/demo.html
+# =============================================================================
+
 """
 CropGuard AI - FastAPI Backend
 Endpoints: /health, /predict, /recommend, /analyze
@@ -17,11 +48,13 @@ from inference import get_model_manager, ModelManager
 from recommend.engine import get_engine, RecommendationResult, WeatherData
 from weather.client import fetch_live_weather, WeatherClient
 
+# Create the web application object. Every @app.get / @app.post below adds a URL.
 app = FastAPI(title="CropGuard AI", version="1.0.0")
 
 # Mount static files (frontend)
 frontend_dir = Path(__file__).parent / "static"
 frontend_dir.mkdir(exist_ok=True)
+# Everything in api/static/ (the HTML pages) is served under /static/.
 app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
 
 # Global model manager
@@ -29,6 +62,8 @@ model_manager: Optional[ModelManager] = None
 MODELS_DIR = Path(__file__).parent.parent / "models"
 
 
+# --- startup_event -----------------------------------------------------------
+# Runs once when the server starts: creates the model manager.
 @app.on_event("startup")
 async def startup_event():
     global model_manager
@@ -36,6 +71,8 @@ async def startup_event():
     print("Models loaded:", model_manager.health_check())
 
 
+# --- health_check ------------------------------------------------------------
+# GET /health - quick check that the server is up and which models exist.
 @app.get("/health")
 async def health_check():
     """Liveness + model availability check."""
@@ -48,6 +85,9 @@ async def health_check():
     }
 
 
+# --- PredictRequest ----------------------------------------------------------
+# Data shapes (Pydantic models) describe exactly what JSON goes in and out,
+# and FastAPI validates it automatically.
 class PredictRequest(BaseModel):
     crop: str  # "rice" or "wheat"
 
@@ -59,6 +99,8 @@ class PredictResponse(BaseModel):
     all_probabilities: Dict[str, float]
 
 
+# --- predict -----------------------------------------------------------------
+# POST /predict - disease prediction when the user already says which crop it is.
 @app.post("/predict", response_model=PredictResponse)
 async def predict(file: UploadFile = File(...), crop: str = Form(...)):
     """Predict disease for a known crop."""
@@ -109,6 +151,9 @@ class RecommendResponse(BaseModel):
     caveats: List[str]
 
 
+# --- recommend ---------------------------------------------------------------
+# POST /recommend - treatment advice from disease + stage + weather typed in
+# by hand (no photo, no model). Useful for testing the knowledge base.
 @app.post("/recommend", response_model=RecommendResponse)
 async def recommend(req: RecommendRequest):
     """Generate recommendation from disease+stage+weather (no image)."""
@@ -155,6 +200,9 @@ async def recommend(req: RecommendRequest):
     )
 
 
+# --- AnalyzeResponse ---------------------------------------------------------
+# Everything /analyze sends back to the browser: crop, disease, stage,
+# weather, risk level, treatment plan and caveats.
 class AnalyzeResponse(BaseModel):
     # Crop detection
     detected_crop: str
@@ -180,6 +228,9 @@ class AnalyzeResponse(BaseModel):
     caveats: List[str]
 
 
+# --- analyze -----------------------------------------------------------------
+# POST /analyze - THE MAIN PIPELINE. One photo in, full diagnosis out.
+# See the numbered steps inside.
 @app.post("/analyze", response_model=AnalyzeResponse)
 async def analyze(file: UploadFile = File(...)):
     """
@@ -194,6 +245,7 @@ async def analyze(file: UploadFile = File(...)):
     image = Image.open(io.BytesIO(contents))
     
     # 1. Detect crop
+    # STEP 1 - which crop is this?
     crop, crop_conf, crop_probs = model_manager.predict_crop(image)
     
     # 2. Detect disease (crop-specific)
@@ -211,6 +263,7 @@ async def analyze(file: UploadFile = File(...)):
     stage_probs = None
     
     if not is_healthy:
+        # STEP 3 - severity stage (only for diseased leaves; a healthy leaf has no stage).
         stage_result = model_manager.predict_stage(crop, image)
         if stage_result:
             stage = stage_result["stage"]
@@ -218,6 +271,7 @@ async def analyze(file: UploadFile = File(...)):
             # stage_probs not computed here to keep it simple; could add if needed
     
     # 5. Fetch live weather
+    # STEP 4 - live weather (falls back to the last saved reading if offline).
     weather_data = fetch_live_weather()
     
     # 6. Generate recommendation
@@ -261,6 +315,8 @@ async def analyze(file: UploadFile = File(...)):
     )
 
 
+# --- serve_frontend ----------------------------------------------------------
+# GET / - serves the main HTML page.
 @app.get("/", response_class=HTMLResponse)
 async def serve_frontend():
     """Serve the frontend HTML."""
@@ -270,6 +326,8 @@ async def serve_frontend():
     return HTMLResponse(content="<h1>CropGuard AI</h1><p>Frontend not built yet</p>", status_code=200)
 
 
+# --- weather_now -------------------------------------------------------------
+# GET /weather - current weather only (used by the demo pages).
 @app.get("/weather")
 async def weather_now():
     """Live weather for the caller's approximate location (read-only).
@@ -290,6 +348,9 @@ async def weather_now():
     }
 
 
+# --- model_info --------------------------------------------------------------
+# GET /model-info - best validation accuracy of each model, read live from
+# the *_history.json files saved during training.
 @app.get("/model-info")
 async def model_info():
     """Live accuracy numbers from history files — never stale."""
@@ -303,6 +364,8 @@ async def model_info():
     return info
 
 
+# --- list_diseases -----------------------------------------------------------
+# GET /diseases?crop=rice - list of disease classes for that crop.
 @app.get("/diseases")
 async def list_diseases(crop: str):
     """List supported diseases for a crop."""

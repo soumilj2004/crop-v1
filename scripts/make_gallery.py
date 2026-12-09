@@ -1,3 +1,17 @@
+# =============================================================================
+# FILE: scripts/make_gallery.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Builds a browsable HTML gallery of the whole dataset with each image's
+#   class and HSV stage label, filters, and a per-class count table. Used to
+#   inspect the data and the stage labels by eye.
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/make_gallery.py
+# =============================================================================
+
 """Generate a labeled HTML gallery of the full dataset.
 
 Scans data/split/<crop>/{train,val,test}/<class> images, joins them with the
@@ -24,12 +38,16 @@ STAGE_COLORS = {"early": "#2e9e44", "mid": "#e0912a", "late": "#d83c3c"}
 IMAGES = {'jpg', 'jpeg', 'png', 'bmp'}
 
 
+# --- thumb_src ---------------------------------------------------------------
+# Where the thumbnail of an image is stored.
 def thumb_src(rel: str) -> str:
     """Map a split-relative path like train/Healthy/x.jpg to thumbs/....jpg"""
     p = Path(rel)
     return "thumbs/" + str(p.with_suffix(".jpg")).replace("\\", "/")
 
 
+# --- make_thumb --------------------------------------------------------------
+# Creates one small thumbnail.
 def make_thumb(rel: Path, src: Path) -> bool:
     out = THUMBS / rel.with_suffix(".jpg")
     if out.exists():
@@ -44,6 +62,8 @@ def make_thumb(rel: Path, src: Path) -> bool:
         return False
 
 
+# --- main --------------------------------------------------------------------
+# Scans the splits, joins stage labels, writes thumbnails and index.html.
 def main():
     GALLERY.mkdir(parents=True, exist_ok=True)
     THUMBS.mkdir(parents=True, exist_ok=True)

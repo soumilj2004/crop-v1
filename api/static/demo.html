@@ -1,4 +1,19 @@
 <!doctype html>
+<!--
+  ======================================================================
+  FILE: api/static/demo.html
+
+  WHAT THIS PAGE DOES (simple English):
+    The LIVE demo page. Drag or pick any rice or wheat leaf photo; the page
+    sends it to POST /analyze and shows the real results: crop, disease with
+    confidence, severity stage, live weather, risk level and the treatment plan.
+    Nothing on this page is fixed - every value comes from the trained models.
+
+    Open: http://127.0.0.1:8000/static/demo.html   (server must be running)
+    Structure: HTML layout -> CSS styles -> JavaScript at the bottom that
+    uploads the photo (fetch) and fills the result cards.
+  ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">

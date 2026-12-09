@@ -1,4 +1,10 @@
 #!/bin/bash
+# =============================================================================
+# FILE: run_dashboard.sh
+#
+# Linux/Mac shortcut: starts the Streamlit training dashboard.
+# =============================================================================
+
 # CropGuardAI Training Dashboard Launcher (Linux/macOS)
 # Usage: ./run_dashboard.sh
 

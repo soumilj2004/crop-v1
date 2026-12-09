@@ -1,3 +1,14 @@
+# =============================================================================
+# FILE: scripts/fix_crop_split.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Rebuilds the crop-router split (rice vs wheat) from the rice and wheat
+#   splits using hard links.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """Recreate crop splits from existing rice + wheat splits using hard links."""
 import os, shutil
 from pathlib import Path

@@ -1,3 +1,25 @@
+# =============================================================================
+# FILE: knowledge/knowledge_base.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   This is the project's agronomy "textbook" written as Python data.
+#   For every disease of rice and wheat it stores:
+#     - display name and the pathogen that causes it,
+#     - pathogen type (fungal / bacterial / viral / seed-borne / soil-borne),
+#     - typical symptoms and the weather that helps it spread,
+#     - a separate TREATMENT PLAN for each stage (early / mid / late):
+#       action, chemical, dosage, timing and cultural (non-chemical) steps.
+#
+#   Diseases covered:
+#     Rice  - Bacterial Blight, Blast, Brown Spot, Tungro, Healthy
+#     Wheat - Leaf Rust, Loose Smut, Crown & Root Rot, Healthy
+#
+#   Dosages and timings come from agricultural extension guidance (see
+#   knowledge/SOURCING_AUDIT.md). The recommendation engine
+#   (recommend/engine.py) only READS from here - this is the single source of
+#   truth for treatment advice.
+# =============================================================================
+
 """
 CropGuard AI - Treatment Knowledge Base
 Source: Consolidated agronomy field-trial and extension guidance.
@@ -8,6 +30,8 @@ from dataclasses import dataclass
 from typing import Optional, Dict, List
 from enum import Enum
 
+# --- DiseaseType -------------------------------------------------------------
+# Pathogen type. The weather risk rule is chosen by this type.
 class DiseaseType(Enum):
     FUNGAL = "fungal"
     BACTERIAL = "bacterial"
@@ -15,12 +39,17 @@ class DiseaseType(Enum):
     SEEDBORNE_FUNGAL = "seedborne_fungal"
     SOILBORNE_FUNGAL = "soilborne_fungal"
 
+# --- Stage -------------------------------------------------------------------
+# Severity stages. NONE is used for healthy leaves.
 class Stage(Enum):
     EARLY = "early"
     MID = "mid"
     LATE = "late"
     NONE = "none"
 
+# --- TreatmentPlan -----------------------------------------------------------
+# One treatment plan = what to do, which chemical, how much, when, and
+# non-chemical (cultural) practices.
 @dataclass
 class TreatmentPlan:
     action: str
@@ -29,6 +58,8 @@ class TreatmentPlan:
     timing: str
     cultural: List[str]
 
+# --- DiseaseInfo -------------------------------------------------------------
+# Everything we know about one disease, including a plan per stage.
 @dataclass
 class DiseaseInfo:
     display_name: str
@@ -41,6 +72,7 @@ class DiseaseInfo:
 # ============================================================
 # RICE KNOWLEDGE BASE
 # ============================================================
+# RICE: one DiseaseInfo entry per class the rice model can predict.
 RICE_KNOWLEDGE: Dict[str, DiseaseInfo] = {
     "bacterial_blight": DiseaseInfo(
         display_name="Bacterial Blight",
@@ -303,6 +335,9 @@ RICE_KNOWLEDGE: Dict[str, DiseaseInfo] = {
 # ============================================================
 # WHEAT KNOWLEDGE BASE
 # ============================================================
+# WHEAT: one DiseaseInfo entry per class the wheat model can predict.
+# Loose Smut and Crown & Root Rot cannot be cured with an in-season spray,
+# so their plans focus on seed treatment and field practices.
 WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
     "leaf_rust": DiseaseInfo(
         display_name="Leaf Rust (Brown Rust)",
@@ -505,6 +540,8 @@ WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
     ),
 }
 
+# --- get_knowledge_base ------------------------------------------------------
+# Returns the rice or wheat dictionary.
 def get_knowledge_base(crop: str) -> Dict[str, DiseaseInfo]:
     """Get knowledge base for a crop."""
     crop = crop.lower()
@@ -516,6 +553,7 @@ def get_knowledge_base(crop: str) -> Dict[str, DiseaseInfo]:
         raise ValueError(f"Unknown crop: {crop}")
 
 # Disease key mapping (model class name -> knowledge base key)
+# Maps the class names the models output to the keys used above.
 DISEASE_KEY_MAP = {
     "rice": {
         "Bacterial Blight": "bacterial_blight",

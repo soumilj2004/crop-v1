@@ -1,3 +1,14 @@
+# =============================================================================
+# FILE: scripts/compare_wheat_models.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Compares the test accuracy of two wheat checkpoints (ours vs one trained
+#   on a friend's GPU).
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 import torch, time
 from pathlib import Path
 from torchvision import models, transforms

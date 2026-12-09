@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/train_all_v2.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Early script that trained all models one after another.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """Train all models sequentially with proper data."""
 import subprocess
 import sys

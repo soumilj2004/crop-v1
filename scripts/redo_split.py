@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/redo_split.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Earlier 70/15/15 split using hard links (no extra disk space).
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """70/15/15 stratified split from deduped raw data using hard links."""
 
 import os, shutil, random
@@ -9,6 +19,8 @@ RAW = BASE / "data" / "raw"
 SEED = 42
 random.seed(SEED)
 
+# --- hardlink_split ----------------------------------------------------------
+# Splits a class folder 70/15/15 using hard links instead of copies.
 def hardlink_split(src_dir, split_dir):
     split_dir.mkdir(parents=True, exist_ok=True)
     for cls_dir in sorted(src_dir.iterdir()):

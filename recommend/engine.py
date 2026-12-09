@@ -1,3 +1,25 @@
+# =============================================================================
+# FILE: recommend/engine.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Turns a diagnosis into advice. Given the crop, the disease, the severity
+#   stage and the current weather, it returns:
+#     - the treatment plan for that exact disease + stage (from the knowledge
+#       base in knowledge/knowledge_base.py),
+#     - a risk level (high / moderate / low) based on whether today's weather
+#       helps this type of pathogen spread,
+#     - honest caveats (e.g. "no antiviral exists for Tungro").
+#
+# WHY IT MATTERS:
+#   The same disease needs different action at different stages - e.g. an
+#   early fungal infection can be stopped with a spray, while some diseases
+#   (Loose Smut, Crown & Root Rot, Tungro) have no useful in-season spray at
+#   all, so the plan says so instead of recommending a useless chemical.
+#
+#   This file has NO machine learning - it is plain, deterministic rules, which
+#   makes it fully testable (see tests/test_recommend.py).
+# =============================================================================
+
 """
 CropGuard AI - Recommendation Engine
 Pure Python, no ML dependencies. Deterministic, fully testable.
@@ -26,6 +48,8 @@ except ImportError:
     )
 
 
+# --- RiskLevel ---------------------------------------------------------------
+# The four possible risk levels shown to the farmer.
 class RiskLevel(str, Enum):
     HIGH = "high"
     MODERATE = "moderate"
@@ -33,6 +57,8 @@ class RiskLevel(str, Enum):
     UNKNOWN = "unknown"
 
 
+# --- RecommendationResult ----------------------------------------------------
+# Everything the engine returns, bundled into one object.
 @dataclass
 class RecommendationResult:
     crop: str
@@ -57,6 +83,10 @@ WHEAT_CLASS_MAP = DISEASE_KEY_MAP["wheat"]
 # ============================================================
 # WEATHER RISK MODULATION
 # ============================================================
+# One weather rule per pathogen TYPE (t = temperature C, h = humidity %,
+# r = rainfall mm). If the rule is true, today's weather favours that
+# pathogen, so the risk is HIGH. Example: fungi like warm (22-32 C) and very
+# humid (>= 80%) weather.
 WEATHER_RISK_RULES = {
     DiseaseType.FUNGAL: {
         "threshold": lambda t, h, r: h >= 80 and 22 <= t <= 32,
@@ -86,6 +116,9 @@ WEATHER_RISK_RULES = {
 }
 
 
+# --- assess_weather_risk -----------------------------------------------------
+# Decides HIGH / MODERATE / LOW risk from today's weather for this type
+# of pathogen. Returns UNKNOWN if there is no weather data.
 def assess_weather_risk(disease_type: DiseaseType, weather: Optional[WeatherData]) -> tuple[RiskLevel, str]:
     """Assess disease risk based on current weather."""
     if weather is None:
@@ -108,6 +141,7 @@ def assess_weather_risk(disease_type: DiseaseType, weather: Optional[WeatherData
     if is_high:
         return RiskLevel.HIGH, rule["high_msg"]
     
+    # Not high risk - check a softer 'moderate' band before calling it low.
     # Check moderate conditions
     if disease_type == DiseaseType.FUNGAL:
         if h >= 70 and 18 <= t <= 35:
@@ -131,6 +165,8 @@ def assess_weather_risk(disease_type: DiseaseType, weather: Optional[WeatherData
 # ============================================================
 # MAIN RECOMMENDATION ENGINE
 # ============================================================
+# --- RecommendationEngine ----------------------------------------------------
+# The main recommendation logic.
 class RecommendationEngine:
     """Generates treatment recommendations from diagnosis + weather."""
     
@@ -140,6 +176,9 @@ class RecommendationEngine:
         self.rice_map = RICE_CLASS_MAP
         self.wheat_map = WHEAT_CLASS_MAP
     
+    # --- RecommendationEngine.get_recommendation -----------------------------
+    # Main function: crop + disease + stage (+ weather) -> full recommendation
+    # (treatment plan, risk level, reason, caveats).
     def get_recommendation(
         self,
         crop: str,
@@ -170,12 +209,15 @@ class RecommendationEngine:
             raise ValueError(f"Unsupported crop: {crop}")
         
         # Map model class to KB key
+        # Translate the model's class name (e.g. 'Leaf Rust') into the knowledge
+        # base key (e.g. 'leaf_rust').
         kb_key = class_map.get(disease_class)
         if not kb_key:
             raise ValueError(f"Unknown disease class for {crop}: {disease_class}")
         
         disease_info = kb[kb_key]
         
+        # Healthy leaves have no stage; unknown stage text falls back to 'mid'.
         # Determine stage
         if disease_class == "Healthy" or kb_key == "healthy":
             stage_enum = Stage.NONE
@@ -188,6 +230,7 @@ class RecommendationEngine:
             # No stage provided (e.g., rice without stage model)
             stage_enum = None
         
+        # Pick the treatment plan written for this exact disease AND stage.
         # Get treatment
         if stage_enum is not None:
             fallback_stage = Stage.NONE if stage_enum == Stage.NONE else Stage.MID
@@ -196,6 +239,7 @@ class RecommendationEngine:
             # No stage available (rice without stage model) - use MID as general guidance
             treatment = disease_info.treatments.get(Stage.MID, disease_info.treatments[Stage.NONE])
         
+        # Risk from weather (healthy leaves are always low risk).
         # Weather risk - Healthy always LOW risk
         if kb_key == "healthy":
             risk_level = RiskLevel.LOW
@@ -245,6 +289,8 @@ class RecommendationEngine:
 # Singleton
 _engine: Optional[RecommendationEngine] = None
 
+# --- get_engine --------------------------------------------------------------
+# Creates the engine once and reuses it (singleton).
 def get_engine() -> RecommendationEngine:
     global _engine
     if _engine is None:
@@ -252,6 +298,8 @@ def get_engine() -> RecommendationEngine:
     return _engine
 
 
+# --- recommend ---------------------------------------------------------------
+# Short-cut wrapper around get_engine().get_recommendation().
 def recommend(
     crop: str,
     disease_class: str,
@@ -263,6 +311,8 @@ def recommend(
     return get_engine().get_recommendation(crop, disease_class, stage, confidence, weather)
 
 
+# --- format_recommendation_text ----------------------------------------------
+# Turns a result into readable plain text (used for printing/testing).
 def format_recommendation_text(result: RecommendationResult) -> str:
     """Format recommendation as human-readable text."""
     lines = []

@@ -1,3 +1,24 @@
+# =============================================================================
+# FILE: weather/client.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Gets the CURRENT weather where the user is, so the treatment advice can
+#   take the weather into account (e.g. do not spray before rain; fungi spread
+#   fast in warm, humid weather).
+#
+#   1. Finds the approximate location from the internet connection
+#      (IP geolocation via ip-api.com) - no GPS needed.
+#   2. Asks Open-Meteo (a free weather API, no key needed) for temperature,
+#      humidity, rainfall and wind at that location.
+#   3. Keeps results in memory for a few minutes so we do not call the API
+#      for every photo.
+#   4. Saves the last good reading to logs/weather_cache.json. If the
+#      internet is down during a demo, that saved reading is used and is
+#      clearly labelled as "cached", never shown as live.
+#
+#   Tip before a demo:  python -m weather.client --prime
+# =============================================================================
+
 """
 CropGuard AI - Real Weather Integration
 Uses Open-Meteo (free, no API key) + IP-based geolocation.
@@ -15,9 +36,12 @@ from typing import Optional
 # Disk-backed fallback so a dead/blocked network cannot take the demo down.
 # Written on every successful live fetch; read only when the live fetch fails.
 _CACHE_FILE = Path(__file__).resolve().parent.parent / "logs" / "weather_cache.json"
+# Give up on a network call after 4 seconds so the page never hangs.
 _NET_TIMEOUT = 4  # seconds - short, so an unreachable API fails fast instead of hanging the UI
 
 
+# --- LocationData ------------------------------------------------------------
+# Latitude/longitude and city of the user.
 @dataclass
 class LocationData:
     latitude: float
@@ -27,6 +51,8 @@ class LocationData:
     source: str = "ip_api"
 
 
+# --- WeatherData -------------------------------------------------------------
+# The four weather values the recommendation engine uses.
 @dataclass
 class WeatherData:
     temperature_c: float
@@ -36,6 +62,8 @@ class WeatherData:
     source: str = "open_meteo"
 
 
+# --- WeatherClient -----------------------------------------------------------
+# Fetches location + weather and handles caching.
 class WeatherClient:
     """Client for fetching real weather data."""
     
@@ -47,6 +75,8 @@ class WeatherClient:
         self.LOCATION_CACHE_TTL = 3600  # 1 hour
         self.WEATHER_CACHE_TTL = 300    # 5 minutes
     
+    # --- WeatherClient.get_location ------------------------------------------
+    # Approximate location from the IP address (cached for 1 hour).
     def get_location(self) -> Optional[LocationData]:
         """Get user's approximate location via IP geolocation."""
         # Check cache
@@ -78,6 +108,9 @@ class WeatherClient:
             print(f"IP geolocation error: {e}")
             return None
     
+    # --- WeatherClient.get_weather -------------------------------------------
+    # Current weather from Open-Meteo for a latitude/longitude
+    # (cached for 5 minutes). Also saves a copy to disk.
     def get_weather(self, latitude: float, longitude: float) -> Optional[WeatherData]:
         """Fetch current weather from Open-Meteo."""
         # Check cache
@@ -109,6 +142,8 @@ class WeatherClient:
             humidity = 50.0  # fallback
             rainfall = 0.0
             
+            # Humidity and rain come as hourly lists - pick the value for the
+            # current hour.
             if "relative_humidity_2m" in hourly and "time" in hourly:
                 from datetime import datetime
                 now_str = datetime.now().strftime("%Y-%m-%dT%H:00")
@@ -136,6 +171,8 @@ class WeatherClient:
     
     # ---------- disk-backed fallback ----------
 
+    # --- WeatherClient._save_disk_cache --------------------------------------
+    # Saves the last good live reading to a file for offline use.
     def _save_disk_cache(self, weather: "WeatherData", latitude: float, longitude: float) -> None:
         """Persist the last good live reading so it can be reused if the network dies."""
         try:
@@ -153,6 +190,8 @@ class WeatherClient:
         except Exception as e:
             print(f"Weather cache write failed (non-fatal): {e}")
 
+    # --- WeatherClient._load_disk_cache --------------------------------------
+    # Reads the saved reading and labels it as cached, with its age.
     def _load_disk_cache(self) -> Optional["WeatherData"]:
         """Return the last good live reading, labelled as cached. None if unavailable."""
         try:
@@ -178,6 +217,8 @@ class WeatherClient:
             print(f"Weather cache read failed: {e}")
             return None
 
+    # --- WeatherClient.get_weather_for_current_location ----------------------
+    # Main method: live weather if possible, otherwise the saved reading.
     def get_weather_for_current_location(self) -> Optional[WeatherData]:
         """Live weather for the current location; falls back to the last good reading.
 
@@ -194,6 +235,8 @@ class WeatherClient:
             print("Weather: live fetch failed, using cached reading.")
         return cached
 
+    # --- WeatherClient.prime_cache -------------------------------------------
+    # Fetch and save a fresh reading now (run before a demo on good Wi-Fi).
     def prime_cache(self) -> bool:
         """Fetch and store a live reading now. Run this before a demo, on a good network."""
         self.clear_cache()
@@ -204,6 +247,8 @@ class WeatherClient:
             print(f"  {w.temperature_c} C / {w.humidity_pct}% RH / {w.rainfall_mm} mm / {w.wind_kph} kph  [{w.source}]")
         return ok
     
+    # --- WeatherClient.clear_cache -------------------------------------------
+    # Forgets the in-memory location and weather so the next call is fresh.
     def clear_cache(self):
         self._location_cache = None
         self._location_cache_time = 0
@@ -214,6 +259,8 @@ class WeatherClient:
 # Singleton
 _weather_client: Optional[WeatherClient] = None
 
+# --- get_weather_client ------------------------------------------------------
+# Creates the weather client once and reuses it (singleton).
 def get_weather_client() -> WeatherClient:
     global _weather_client
     if _weather_client is None:
@@ -221,6 +268,8 @@ def get_weather_client() -> WeatherClient:
     return _weather_client
 
 
+# --- fetch_live_weather ------------------------------------------------------
+# One-line helper used by api/main.py.
 def fetch_live_weather() -> Optional[WeatherData]:
     """One-shot function to get current weather for the user's location."""
     return get_weather_client().get_weather_for_current_location()

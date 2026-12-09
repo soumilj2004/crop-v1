@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/check_rs.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Prints the per-epoch accuracy of the rice stage model.
+#
+# ROLE: tiny check script used during development to print counts or
+#       numbers. Not part of the app.
+# =============================================================================
+
 import json
 from pathlib import Path
 p = Path('C:/CropGuardAI/cropguard_ai/models/rice_stage_history.json')

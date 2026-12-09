@@ -1,4 +1,16 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/generate_stage_labels.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   First version of the HSV stage-label generator (lesion ratio -> terciles,
+#   plus a visual validation sheet). Replaced by generate_hsv_stage_labels.py,
+#   which is faster and can resume.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Generate heuristic pseudo-labels for disease severity stage (early/mid/late).
 Method: HSV-based lesion area ratio per disease class, split into terciles.
@@ -24,6 +36,8 @@ LABELS_DIR.mkdir(parents=True, exist_ok=True)
 RICE_DISEASES = ["Bacterial Blight", "Blast", "Brown Spot", "Tungro"]
 WHEAT_DISEASES = ["Leaf Rust", "Loose Smut", "Crown & Root Rot"]
 
+# --- compute_lesion_ratio ----------------------------------------------------
+# Share of leaf pixels that are not green (lesion proxy).
 def compute_lesion_ratio(image_path):
     """Compute fraction of leaf pixels that are non-green (lesion proxy)."""
     try:
@@ -54,6 +68,8 @@ def compute_lesion_ratio(image_path):
         print(f"Error processing {image_path}: {e}")
         return 0.0
 
+# --- generate_stage_labels ---------------------------------------------------
+# Splits each disease's images into early/mid/late by tercile of the ratio.
 def generate_stage_labels(crop_name, disease_classes, split_name="train"):
     """Generate tercile-based stage labels for one crop's diseases."""
     print(f"\nGenerating stage labels for {crop_name} ({split_name})...")
@@ -113,6 +129,8 @@ def generate_stage_labels(crop_name, disease_classes, split_name="train"):
     
     return stage_labels
 
+# --- create_validation_sheet -------------------------------------------------
+# Builds a grid of sample images per disease and stage for checking by eye.
 def create_validation_sheet(crop_name, disease_classes, split_name="train"):
     """Create a visual validation grid: sample images per disease per stage."""
     labels_file = LABELS_DIR / f"{crop_name}_{split_name}_stage_labels.json"
@@ -162,6 +180,8 @@ def create_validation_sheet(crop_name, disease_classes, split_name="train"):
     plt.close()
     print(f"  Validation grid saved to {out_path}")
 
+# --- main --------------------------------------------------------------------
+# Runs label generation for both crops.
 def main():
     print("=" * 60)
     print("GENERATING HEURISTIC STAGE PSEUDO-LABELS")

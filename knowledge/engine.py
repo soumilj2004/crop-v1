@@ -1,3 +1,12 @@
+# =============================================================================
+# FILE: knowledge/engine.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   OLD / DEPRECATED prototype of the recommendation engine. It is NOT used
+#   by the app. The real engine is recommend/engine.py. It is kept only for
+#   reference to show how the design evolved.
+# =============================================================================
+
 """
 DEPRECATED — Use recommend.engine instead.
 

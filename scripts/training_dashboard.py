@@ -1,3 +1,17 @@
+# =============================================================================
+# FILE: scripts/training_dashboard.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   A Streamlit web dashboard to start/stop training phases with buttons and
+#   watch progress (accuracy curves, logs) live.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+#
+# HOW TO RUN:
+#   streamlit run scripts/training_dashboard.py
+# =============================================================================
+
 """
 CropGuardAI Training Dashboard - Streamlit GUI
 Run: streamlit run scripts/training_dashboard.py
@@ -63,6 +77,8 @@ if "start_time" not in st.session_state:
     st.session_state.start_time = None
 
 
+# --- run_phase_bg ------------------------------------------------------------
+# Runs one phase in a background thread so the page stays responsive.
 def run_phase_bg(phase_id: str, resume: bool):
     """Background thread to run a single phase."""
     phase = PHASE_MAP[phase_id]
@@ -108,6 +124,8 @@ def run_phase_bg(phase_id: str, resume: bool):
         st.session_state.current_phase = None
 
 
+# --- run_all_bg --------------------------------------------------------------
+# Runs all phases in a background thread.
 def run_all_bg(resume: bool, skip_optional: bool):
     """Background thread to run all phases sequentially."""
     for phase in PHASES:
@@ -139,6 +157,8 @@ def run_all_bg(resume: bool, skip_optional: bool):
         st.session_state.log_queue.put(("warning", f"Packaging failed: {e}"))
 
 
+# --- stop_current ------------------------------------------------------------
+# Stops the running phase.
 def stop_current():
     if st.session_state.process:
         st.session_state.process.terminate()

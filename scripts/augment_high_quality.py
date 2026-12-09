@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/augment_high_quality.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Early experiment: heavy augmentation + web downloads to grow wheat data.
+#   Not used for the final models (we switched to real images instead).
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 High-quality augmentation to boost wheat data from 50 to 1500+ per class.
 Also downloads from multiple web sources.
@@ -22,6 +33,8 @@ WHEAT_DIR = RAW_DIR / "wheat"
 random.seed(42)
 np.random.seed(42)
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     h = hashlib.md5()
     with open(path, "rb") as f:
@@ -29,6 +42,8 @@ def md5_file(path):
             h.update(chunk)
     return h.hexdigest()
 
+# --- save_image --------------------------------------------------------------
+# Saves an image to disk as RGB JPEG.
 def save_image(image, save_path):
     save_path = Path(save_path)
     save_path.parent.mkdir(parents=True, exist_ok=True)
@@ -46,6 +61,8 @@ def save_image(image, save_path):
 # ============================================================
 # HIGH-QUALITY AUGMENTATION
 # ============================================================
+# --- augment_image -----------------------------------------------------------
+# Makes one randomly transformed copy of an image.
 def augment_image(img, aug_type, seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -183,6 +200,8 @@ AUGMENTATION_TYPES = [
 ]
 
 
+# --- augment_class -----------------------------------------------------------
+# Generates augmented images for one class.
 def augment_class(class_dir, target_count=1500):
     """Augment a class to target_count images."""
     class_dir = Path(class_dir)
@@ -220,6 +239,8 @@ def augment_class(class_dir, target_count=1500):
 # ============================================================
 # DEDUPLICATE
 # ============================================================
+# --- deduplicate_folder ------------------------------------------------------
+# Deletes exact duplicate images (same MD5) inside a folder.
 def deduplicate_folder(folder_path):
     folder_path = Path(folder_path)
     seen = {}
@@ -276,6 +297,8 @@ def create_stage_data():
 # ============================================================
 # CREATE SPLITS
 # ============================================================
+# --- create_splits -----------------------------------------------------------
+# Splits images into train / val / test folders.
 def create_splits():
     print("\nCreating splits...")
     random.seed(42)
@@ -386,6 +409,8 @@ def create_splits():
         print(f"  {crop_type}: {n} -> train:{n_train} val:{n_val} test:{n-n_train-n_val}")
 
 
+# --- print_summary -----------------------------------------------------------
+# Prints how many images each class/split has.
 def print_summary():
     print("\n" + "="*60)
     print("FINAL SUMMARY")

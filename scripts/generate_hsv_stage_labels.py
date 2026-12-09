@@ -1,3 +1,26 @@
+# =============================================================================
+# FILE: scripts/generate_hsv_stage_labels.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Creates the early / mid / late STAGE LABELS used to train the stage model.
+#   There is no public dataset with expert severity labels for these
+#   diseases, so we derive them from the image itself:
+#     1. For every diseased image, compute the lesion ratio = share of leaf
+#        pixels that are not healthy green (HSV colour rule).
+#     2. Within each disease, sort images by that ratio and cut them into
+#        three equal groups (terciles): lowest third = early, middle = mid,
+#        highest = late.
+#   These are "pseudo-labels" (computed, not marked by an expert) - we say this
+#   openly in the report and paper.
+#   It also makes a contact sheet (grid of example images per stage) so the
+#   labels can be checked by eye. Results are cached so a long run can resume.
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/generate_hsv_stage_labels.py
+# =============================================================================
+
 """Optimized HSV stage label generation with resume support."""
 import json, os, time
 from pathlib import Path
@@ -6,6 +29,8 @@ from PIL import Image
 
 BASE = Path("C:/CropGuardAI/cropguard_ai")
 
+# --- lesion_ratio ------------------------------------------------------------
+# Lesion ratio of one image: (leaf pixels that are not green) / (leaf pixels).
 def lesion_ratio(img_path):
     img = Image.open(img_path).convert("HSV")
     arr = np.array(img, dtype=np.int32)
@@ -22,6 +47,9 @@ DISEASES = {
     "rice": ["Bacterial Blight", "Blast", "Brown Spot", "Healthy", "Tungro"],
 }
 
+# --- generate_labels ---------------------------------------------------------
+# Computes ratios for all images of a crop and assigns early/mid/late
+# by per-disease terciles; saves a JSON file {image path: stage}.
 def generate_labels(crop):
     split_dir = BASE / "data" / "split" / crop
     manifest_path = BASE / "data" / "stage_labels" / f"{crop}_hsv_stage_labels.json"
@@ -76,6 +104,8 @@ def generate_labels(crop):
         print(f"    Done {cls}: {len(items['items'])} items in {time.time()-t0:.0f}s")
         json.dump(cached, open(cache_path, "w"))
 
+    # Cut points are computed separately for each disease, because a 'late'
+    # Brown Spot leaf looks very different from a 'late' Blast leaf.
     # Sort and tercile per disease
     manifest = {}
     for cls in DISEASES[crop]:
@@ -121,6 +151,8 @@ def generate_labels(crop):
         print(f"    {s}: {c}")
     return manifest
 
+# --- generate_contact_sheet --------------------------------------------------
+# Saves a picture grid (disease x stage) to visually check the labels.
 def generate_contact_sheet(crop, manifest, output_path, samples_per_cell=3):
     import matplotlib
     matplotlib.use('Agg')

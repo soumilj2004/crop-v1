@@ -1,4 +1,9 @@
 @echo off
+REM ======================================================================
+REM FILE: run_dashboard.bat
+REM
+REM Windows shortcut: starts the Streamlit training dashboard.
+REM ======================================================================
 REM CropGuardAI Training Dashboard Launcher (Windows)
 REM Usage: run_dashboard.bat
 

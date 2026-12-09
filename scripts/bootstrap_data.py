@@ -1,3 +1,18 @@
+# =============================================================================
+# FILE: scripts/bootstrap_data.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   One-command data setup: checks what data already exists and only does the
+#   missing steps (download base wheat data from Kaggle -> make splits ->
+#   merge LWDCD2020).
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+#
+# HOW TO RUN:
+#   python scripts/bootstrap_data.py [--force] [--skip-download]
+# =============================================================================
+
 """
 Bootstrap the full CropGuardAI dataset pipeline.
 
@@ -14,8 +29,12 @@ from pathlib import Path
 
 REPO = Path(os.environ.get("CROPGUARD_BASE", str(Path(__file__).resolve().parents[1])))
 
+# --- log ---------------------------------------------------------------------
+# Prints a progress message.
 def log(msg): print(f"[BOOTSTRAP] {msg}", flush=True)
 
+# --- check_base_splits -------------------------------------------------------
+# True if the wheat split folders already exist.
 def check_base_splits():
     """Return True if base wheat splits exist with expected classes."""
     split_dir = REPO / "data" / "split" / "wheat"
@@ -32,6 +51,8 @@ def check_base_splits():
             return False
     return True
 
+# --- check_raw_wheat ---------------------------------------------------------
+# True if the raw wheat images already exist.
 def check_raw_wheat():
     """Return True if raw wheat data exists with expected classes."""
     raw_dir = REPO / "data" / "raw" / "wheat"
@@ -41,6 +62,8 @@ def check_raw_wheat():
     expected = {"Crown & Root Rot", "Healthy", "Leaf Rust", "Loose Smut"}
     return expected.issubset(classes)
 
+# --- download_base_wheat -----------------------------------------------------
+# Downloads the base wheat dataset from Kaggle.
 def download_base_wheat():
     """Download base wheat dataset from Kaggle (kushagra3204/wheat-diseases)."""
     log("Downloading base wheat dataset from Kaggle...")
@@ -81,6 +104,8 @@ def download_base_wheat():
         log(f"Direct download failed: {e}")
         return False
 
+# --- run_prepare_splits ------------------------------------------------------
+# Runs prepare_splits.py.
 def run_prepare_splits():
     """Run the prepare_splits.py script."""
     log("Running prepare_splits.py to create all splits...")
@@ -97,6 +122,8 @@ def run_prepare_splits():
         log(f"prepare_splits.py failed: {result.stderr}")
         return False
 
+# --- run_merge_lwdcd ---------------------------------------------------------
+# Runs merge_lwdcd.py.
 def run_merge_lwdcd():
     """Run merge_lwdcd.py to add LWDCD images to train."""
     log("Running merge_lwdcd.py to add LWDCD images...")
@@ -113,6 +140,8 @@ def run_merge_lwdcd():
         log(f"merge_lwdcd.py failed: {result.stderr}")
         return False
 
+# --- main --------------------------------------------------------------------
+# Decides which of the steps above are needed and runs them.
 def main():
     ap = argparse.ArgumentParser(description="Bootstrap CropGuardAI dataset")
     ap.add_argument("--force", action="store_true", help="Force re-create splits even if they exist")

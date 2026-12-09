@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/check_progress.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Prints epochs trained and best validation accuracy of every model.
+#
+# ROLE: tiny check script used during development to print counts or
+#       numbers. Not part of the app.
+# =============================================================================
+
 import json
 from pathlib import Path
 

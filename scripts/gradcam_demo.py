@@ -1,3 +1,18 @@
+# =============================================================================
+# FILE: scripts/gradcam_demo.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Explainability: produces Grad-CAM heatmaps that show WHICH part of the
+#   leaf the model looked at when it made its decision (red = most important).
+#   Useful to show the model focuses on the lesions, not the background.
+#   Output: data/gradcam/<class>/ (original + heatmap overlay).
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/gradcam_demo.py --model rice --n 5
+# =============================================================================
+
 """
 Grad-CAM heatmap demo for app explainability (no extra deps, manual hooks).
 
@@ -31,6 +46,8 @@ CLASSES = {
 }
 
 
+# --- find_last_conv ----------------------------------------------------------
+# Finds the last convolution layer (its feature maps are used for the heatmap).
 def find_last_conv(model):
     last = None
     for m in model.modules():
@@ -39,12 +56,17 @@ def find_last_conv(model):
     return last
 
 
+# --- gradcam -----------------------------------------------------------------
+# Grad-CAM: weight each feature map by how much it raises the target class
+# score (its average gradient), sum them, keep positives, scale to 0-1.
 def gradcam(model, conv, x, target_cls):
     act = {}
 
+    # Hook that saves the layer's output during the forward pass.
     def fh(module, inp, out):
         act["a"] = out.detach()
 
+    # Hook that saves the layer's gradient during the backward pass.
     def bh(module, grad_in, grad_out):
         act["g"] = grad_out[0].detach()
 
@@ -64,6 +86,8 @@ def gradcam(model, conv, x, target_cls):
     return cam[0, 0].cpu().numpy()
 
 
+# --- overlay -----------------------------------------------------------------
+# Colours the heatmap and blends it on top of the original photo.
 def overlay(img_rgb, cam, alpha=0.5):
     import matplotlib
     matplotlib.use("Agg")
@@ -80,6 +104,8 @@ def overlay(img_rgb, cam, alpha=0.5):
     return fig
 
 
+# --- main --------------------------------------------------------------------
+# Loads the model and writes heatmaps for the first N images of each class.
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, choices=list(CLASSES))

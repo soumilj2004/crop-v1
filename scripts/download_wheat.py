@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/download_wheat.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Downloads a wheat disease dataset from GitHub (sparse clone) and sorts it
+#   into class folders.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Download wheat leaf disease dataset from GitHub.
 Source: aadium/wheat-disease-detection
@@ -18,6 +29,8 @@ WHEAT_SOURCE_FOLDERS = ["Wheat Leaf Rust", "Wheat Loose Smut", "Wheat Crown & Ro
 DATA_DIR = Path("data/raw/wheat")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     """Compute MD5 hash of a file."""
     hash_md5 = hashlib.md5()
@@ -104,6 +117,8 @@ def copy_images_to_class_folders(src_root, class_mapping, dest_root):
         
         print(f"  {dest_class}: copied {count} images")
 
+# --- deduplicate_folder ------------------------------------------------------
+# Deletes exact duplicate images (same MD5) inside a folder.
 def deduplicate_folder(folder_path):
     """Remove exact duplicate images (by MD5) from a folder."""
     folder_path = Path(folder_path)

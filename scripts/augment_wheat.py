@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/augment_wheat.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Early experiment: generated augmented wheat images from a small set.
+#   Not used for the final models.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Generate augmented wheat data from existing 50 images per class.
 Uses aggressive augmentation to create 500+ images per class.
@@ -19,6 +30,8 @@ RAW_DIR = DATA_DIR / "raw"
 WHEAT_DIR = RAW_DIR / "wheat"
 
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     hash_md5 = hashlib.md5()
     with open(path, "rb") as f:
@@ -27,6 +40,8 @@ def md5_file(path):
     return hash_md5.hexdigest()
 
 
+# --- save_image --------------------------------------------------------------
+# Saves an image to disk as RGB JPEG.
 def save_image(image, save_path):
     save_path = Path(save_path)
     save_path.parent.mkdir(parents=True, exist_ok=True)
@@ -43,6 +58,8 @@ def save_image(image, save_path):
         return False
 
 
+# --- augment_image -----------------------------------------------------------
+# Makes one randomly transformed copy of an image.
 def augment_image(img, augmentation_type, seed):
     """Apply a specific augmentation to an image."""
     random.seed(seed)
@@ -163,6 +180,8 @@ AUGMENTATION_TYPES = [
 ]
 
 
+# --- augment_class -----------------------------------------------------------
+# Generates augmented images for one class.
 def augment_class(class_dir, target_count=600):
     """Augment a single class to reach target_count."""
     class_dir = Path(class_dir)
@@ -217,6 +236,8 @@ def augment_all_wheat():
             print(f"  Warning: {cls_dir} not found")
 
 
+# --- deduplicate_folder ------------------------------------------------------
+# Deletes exact duplicate images (same MD5) inside a folder.
 def deduplicate_folder(folder_path):
     folder_path = Path(folder_path)
     seen_hashes = {}
@@ -236,6 +257,8 @@ def deduplicate_folder(folder_path):
     return len(seen_hashes), removed
 
 
+# --- deduplicate_all ---------------------------------------------------------
+# Runs duplicate removal on every class folder.
 def deduplicate_all():
     print("\nDeduplicating wheat classes...")
     for cls in ["Leaf Rust", "Loose Smut", "Crown & Root Rot", "Healthy"]:
@@ -245,6 +268,8 @@ def deduplicate_all():
             print(f"  {cls}: {unique} unique, {dupes} removed")
 
 
+# --- create_splits -----------------------------------------------------------
+# Splits images into train / val / test folders.
 def create_splits():
     """Recreate all splits with new data."""
     print("\nCreating splits...")
@@ -376,6 +401,8 @@ def create_splits():
             print(f"  {dataset}_stage/{stage}: {n} -> train:{len(splits['train'])} val:{len(splits['val'])} test:{len(splits['test'])}")
 
 
+# --- print_summary -----------------------------------------------------------
+# Prints how many images each class/split has.
 def print_summary():
     print("\n" + "=" * 70)
     print("FINAL DATA SUMMARY")

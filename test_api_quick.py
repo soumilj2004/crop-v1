@@ -1,3 +1,14 @@
+# =============================================================================
+# FILE: test_api_quick.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Quick manual smoke test of the web API without opening a browser: calls
+#   GET /, GET /health and POST /analyze with a rice and a wheat image, and
+#   prints the answers.
+#
+# ROLE: development check, not part of the app.
+# =============================================================================
+
 import sys
 sys.path.insert(0, 'C:\\CropGuardAI\\cropguard_ai')
 

@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/check_splits.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Prints the number of images in each rice/wheat split.
+#
+# ROLE: tiny check script used during development to print counts or
+#       numbers. Not part of the app.
+# =============================================================================
+
 from pathlib import Path
 BASE = Path('C:/CropGuardAI/cropguard_ai/data/split')
 for crop in ['rice','wheat']:

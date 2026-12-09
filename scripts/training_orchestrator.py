@@ -1,3 +1,19 @@
+# =============================================================================
+# FILE: scripts/training_orchestrator.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Runs all training phases one after another (data bootstrap -> crop ->
+#   rice -> wheat -> stage models), evaluates each model on the test split
+#   after training, supports resuming, and packages the trained models,
+#   histories and reports into one output folder.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+#
+# HOW TO RUN:
+#   python scripts/training_orchestrator.py --all
+# =============================================================================
+
 """
 CropGuardAI Training Orchestrator
 Runs all training phases sequentially, handles resume, produces packaged outputs.
@@ -162,6 +178,8 @@ PHASES = [
 ]
 
 
+# --- run_phase ---------------------------------------------------------------
+# Runs one training phase as a subprocess.
 def run_phase(phase: Dict, resume: bool = False, dry_run: bool = False) -> Dict:
     """Execute a single training phase."""
     result = {
@@ -224,6 +242,8 @@ def run_phase(phase: Dict, resume: bool = False, dry_run: bool = False) -> Dict:
     return result
 
 
+# --- evaluate_model ----------------------------------------------------------
+# Runs eval_per_class.py on a trained model.
 def evaluate_model(model_path, model_name="wheat", split="test"):
     """Run per-class evaluation on specified split"""
     from inference import load_model
@@ -302,6 +322,8 @@ def evaluate_model(model_path, model_name="wheat", split="test"):
     }
 
 
+# --- run_all_phases ----------------------------------------------------------
+# Runs every phase in order and evaluates each one.
 def run_all_phases(resume: bool = False, skip_optional: bool = False, dry_run: bool = False) -> List[Dict]:
     """Run all phases in order, with automatic test evaluation after each."""
     results = []
@@ -332,6 +354,8 @@ def run_all_phases(resume: bool = False, skip_optional: bool = False, dry_run: b
     return results
 
 
+# --- collect_outputs ---------------------------------------------------------
+# Copies models, histories and reports into the output package.
 def collect_outputs(results: List[Dict]) -> Dict:
     """Collect trained models, histories, and eval reports into output package."""
     pkg_dir = OUTPUT_DIR / f"package_{datetime.now().strftime('%Y%m%d_%H%M%S')}"

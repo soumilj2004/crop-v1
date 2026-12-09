@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/merge_wheat_data.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Merges an extra Kaggle wheat dataset into the LWDCD2020 folder.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """Merge kushagra3204 wheat diseases into LWDCD2020 for richer wheat dataset."""
 import os, shutil, random
 from pathlib import Path

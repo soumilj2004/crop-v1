@@ -1,3 +1,14 @@
+# =============================================================================
+# FILE: scripts/prepare_splits.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Earlier split builder: makes train/val/test folders, stage labels and the
+#   rice-vs-wheat crop split from raw data.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """Create train/val/test splits for all models from raw data."""
 import os, shutil, random, json
 from pathlib import Path
@@ -28,6 +39,8 @@ RICE_STAGE = {
     "Tungro": "late",
 }
 
+# --- create_split ------------------------------------------------------------
+# Splits one class folder into train/val/test.
 def create_split(src_dir, split_dir, ratios=(0.7, 0.15, 0.15)):
     """Split data into train/val/test."""
     split_dir.mkdir(parents=True, exist_ok=True)
@@ -53,6 +66,8 @@ def create_split(src_dir, split_dir, ratios=(0.7, 0.15, 0.15)):
             for f in split_files:
                 shutil.copy2(f, out / f.name)
 
+# --- create_stage_labels -----------------------------------------------------
+# Writes a stage label JSON from the disease splits.
 def create_stage_labels(split_dir, stage_map, stage_name):
     """Create stage labels JSON from disease splits."""
     for split in ["train", "val", "test"]:
@@ -76,6 +91,8 @@ def create_stage_labels(split_dir, stage_map, stage_name):
             json.dump(labels, fh, indent=2)
         print(f"  {out_file.name}: {len(labels)} labels")
 
+# --- merge_rice_sources ------------------------------------------------------
+# Combines rice images from two raw sources.
 def merge_rice_sources():
     """Merge rice data from both raw sources."""
     rice_dir = RAW_DIR / "rice"
@@ -123,6 +140,8 @@ def merge_rice_sources():
                 if count:
                     print(f"  Merged {count} from RiceLeafDiseaseBD/{cls_dir.name} -> {target_name}")
 
+# --- make_crop_split ---------------------------------------------------------
+# Builds the rice-vs-wheat dataset.
 def make_crop_split():
     """Create rice vs wheat binary split."""
     crop_dir = SPLIT_DIR / "crop"
@@ -153,6 +172,8 @@ def make_crop_split():
                     if not dst.exists():
                         shutil.copytree(cls_dir, dst)
 
+# --- main --------------------------------------------------------------------
+# Runs all the steps above.
 def main():
     print("=== Step 1: Merge rice sources ===")
     merge_rice_sources()

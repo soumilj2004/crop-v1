@@ -1,3 +1,15 @@
+# =============================================================================
+# FILE: scripts/leafvision_prep.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Experimental: converts LeafVision self-supervised (DINO) checkpoints into
+#   backbone weights that train_efficientnet.py could start from (--init).
+#   Tried as an alternative to ImageNet pre-training.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Prepare LeafVision SSL backbones for use as training init.
 
@@ -25,6 +37,8 @@ BACKBONES = {
 }
 
 
+# --- extract_backbone --------------------------------------------------------
+# Keeps only the backbone weights from a LeafVision checkpoint.
 def extract_backbone(arch: str, src_dir: Path, out_dir: Path):
     src = src_dir / f"LeafVision_DINO_{arch}.pth"
     if not src.exists():

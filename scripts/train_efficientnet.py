@@ -1,3 +1,40 @@
+# =============================================================================
+# FILE: scripts/train_efficientnet.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Trains our image classifiers. One script trains every model; you choose
+#   which with --model:
+#     crop        rice vs wheat (the router)
+#     rice        5 rice classes (4 diseases + Healthy)
+#     wheat       4 wheat classes (3 diseases + Healthy)
+#     wheat_stage early / mid / late for wheat (labels from HSV lesion ratio)
+#     rice_stage  early / mid / late for rice (reached only chance level, so
+#                 the app uses the HSV rule for rice instead)
+#
+#   KEY IDEAS (the things to explain in a viva):
+#   - Transfer learning: start from EfficientNet-B0 already trained on
+#     ImageNet (1.2M photos), so the network already knows edges, textures and
+#     colours. We only teach it our diseases.
+#   - Two phases: Phase 1 freezes the pre-trained body ("backbone") and trains
+#     only the new classifier head. Phase 2 unfreezes the last few blocks and
+#     fine-tunes them with a very small learning rate.
+#   - Augmentation: random crops, flips, rotation and colour jitter make every
+#     epoch look slightly different, so the model cannot just memorise images.
+#     MixUp / CutMix blend two images (and their labels) for extra robustness.
+#   - Class weights: rare classes count more in the loss so the model does not
+#     ignore them. Label smoothing stops the model from being over-confident.
+#   - EMA: keeps a smoothed average copy of the weights, updated after every
+#     training step. Each epoch we score both the raw and the EMA weights on
+#     the validation set and keep whichever is better.
+#   - Only the best validation checkpoint is saved; the test set is never
+#     touched during training (that is done later by eval_per_class.py).
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/train_efficientnet.py --model wheat --epochs 40
+# =============================================================================
+
 """
 Train wheat/rice/crop classifiers (arch-aware).
 3 diseases + Healthy per crop (4 classes each).
@@ -52,6 +89,7 @@ warnings.filterwarnings("ignore", message="Palette images with Transparency")
 BASE = Path(os.environ.get("CROPGUARD_BASE", str(Path(__file__).resolve().parents[1])))
 MODELS_DIR = BASE / "models"
 MODELS_DIR.mkdir(exist_ok=True)
+# Training settings. Larger batches are used automatically on a GPU.
 BATCH_SIZE = 32
 NUM_WORKERS = 2
 INPUT_SIZE = 224
@@ -62,12 +100,14 @@ if DEVICE.type == "cuda":
     NUM_WORKERS = 4
 else:
     torch.set_num_threads(4)
+# Fixed random seed so results can be reproduced.
 SEED = 42
 torch.manual_seed(SEED)
 np.random.seed(SEED)
 random.seed(SEED)
 
 # Wheat: 3 diseases + Healthy | Rice: 4 diseases + Healthy
+# Class names for every model. Their order = the output neuron order.
 DISEASE_CLASSES = {
     "wheat": ["Crown & Root Rot", "Healthy", "Leaf Rust", "Loose Smut"],
     "rice": ["Bacterial Blight", "Blast", "Brown Spot", "Healthy", "Tungro"],
@@ -82,6 +122,9 @@ ALL_CLASSES = {
     "rice_stage": DISEASE_CLASSES["rice_stage"],
 }
 
+# --- get_transforms ----------------------------------------------------------
+# Image pre-processing. 'train' adds random crop / flip / rotation / colour
+# jitter (data augmentation); 'val'/'test' only resize and normalise.
 def get_transforms(phase="train"):
     if phase == "train":
         return transforms.Compose([
@@ -100,6 +143,8 @@ def get_transforms(phase="train"):
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
     ])
 
+# --- _safe_load_image --------------------------------------------------------
+# Opens an image as RGB; returns None for a broken file instead of crashing.
 def _safe_load_image(path):
     """Load image with simple error handling (corrupted images pre-scanned)."""
     try:
@@ -108,6 +153,9 @@ def _safe_load_image(path):
     except Exception:
         return None
 
+# --- DiseaseDataset ----------------------------------------------------------
+# Reads data/split/<crop>/<split>/<class>/*.jpg and gives (image, label) pairs
+# to the training loop.
 class DiseaseDataset(Dataset):
     def __init__(self, crop, split, transform=None):
         self.samples = []
@@ -134,6 +182,8 @@ class DiseaseDataset(Dataset):
             img = self.transform(img)
         return img, label
 
+# --- CropDataset -------------------------------------------------------------
+# Same idea for the crop router: every rice image is label 0, wheat is 1.
 class CropDataset(Dataset):
     def __init__(self, split, transform=None):
         self.samples = []
@@ -159,12 +209,16 @@ class CropDataset(Dataset):
             img = self.transform(img)
         return img, label
 
+# --- get_dataset -------------------------------------------------------------
+# Picks the right dataset class for the model being trained.
 def get_dataset(model_name, split, transform):
     if model_name in ("wheat", "rice", "wheat_stage", "rice_stage"):
         return DiseaseDataset(model_name, split, transform)
     elif model_name == "crop":
         return CropDataset(split, transform)
 
+# --- get_backbone_blocks -----------------------------------------------------
+# Returns the list of feature blocks of the network (used for unfreezing).
 def get_backbone_blocks(model):
     """Iterable of backbone blocks (arch-agnostic)."""
     if hasattr(model, "features"):
@@ -175,6 +229,10 @@ def get_backbone_blocks(model):
 
 
 
+# --- CBAM --------------------------------------------------------------------
+# CBAM attention module (channel + spatial attention). Used only in our
+# ablation experiment; it did not improve wheat accuracy, so the final
+# models do not use it.
 class CBAM(nn.Module):
     """Convolutional Block Attention Module (channel + spatial attention).
 
@@ -198,6 +256,8 @@ class CBAM(nn.Module):
         self.conv_spatial = nn.Conv2d(2, 1, kernel_size, padding=kernel_size // 2, bias=False)
         self.sigmoid_spatial = nn.Sigmoid()
 
+    # --- CBAM.forward --------------------------------------------------------
+    # Re-weights channels (which features matter) then pixels (where they are).
     def forward(self, x):
         avg_out = self.mlp(self.avg_pool(x))
         max_out = self.mlp(self.max_pool(x))
@@ -210,6 +270,8 @@ class CBAM(nn.Module):
         return x
 
 
+# --- EfficientNetCBAM --------------------------------------------------------
+# EfficientNet with a CBAM block added (ablation only).
 class EfficientNetCBAM(nn.Module):
     """EfficientNet-B0 backbone + CBAM attention before pooling/classifier.
 
@@ -235,6 +297,9 @@ class EfficientNetCBAM(nn.Module):
         return x
 
 
+# --- build_model -------------------------------------------------------------
+# Builds the network: ImageNet-pre-trained backbone + our new classifier
+# head, with the backbone frozen at the start (Phase 1).
 def build_model(num_classes, arch="efficientnet_b0", init_path=None):
     """Build backbone with custom classifier head.
 
@@ -319,6 +384,8 @@ def build_model(num_classes, arch="efficientnet_b0", init_path=None):
     return model.to(DEVICE)
 
 
+# --- _load_init --------------------------------------------------------------
+# Optionally starts from other pre-trained weights instead of ImageNet.
 def _load_init(model, init_path):
     import torch
     sd = torch.load(init_path, map_location=DEVICE)
@@ -333,6 +400,8 @@ def _load_init(model, init_path):
     if bad or unexpected:
         print(f"  [warn] unexpected init keys: {unexpected[:5]}, missing: {bad[:5]}")
 
+# --- unfreeze_last_n ---------------------------------------------------------
+# Phase 2: makes the last n backbone blocks trainable again.
 def unfreeze_last_n(model, n=5):
     """Unfreeze last n backbone blocks."""
     blocks = get_backbone_blocks(model)
@@ -341,9 +410,14 @@ def unfreeze_last_n(model, n=5):
             for p in block.parameters():
                 p.requires_grad = True
 
+# --- get_trainable -----------------------------------------------------------
+# Only the parameters that are currently allowed to learn.
 def get_trainable(model):
     return [p for p in model.parameters() if p.requires_grad]
 
+# --- compute_class_weight ----------------------------------------------------
+# Weight per class = total / (num_classes * count). Smaller classes get a
+# bigger weight so mistakes on them cost more.
 def compute_class_weight(dataset):
     counts = Counter(dataset.labels)
     total = len(dataset.labels)
@@ -353,6 +427,9 @@ def compute_class_weight(dataset):
         weights[cls] = total / (n * cnt)
     return torch.FloatTensor(weights).to(DEVICE)
 
+# --- LabelSmoothingLoss ------------------------------------------------------
+# Cross-entropy loss with label smoothing: the target is 90% the correct
+# class and 10% spread over the others, which reduces over-confidence.
 class LabelSmoothingLoss(nn.Module):
     def __init__(self, classes, smoothing=0.1, weight=None):
         super().__init__()
@@ -371,6 +448,9 @@ class LabelSmoothingLoss(nn.Module):
             loss = loss * self.weight[target]
         return torch.mean(loss)
 
+# --- mixup_batch -------------------------------------------------------------
+# MixUp: blends two whole images, e.g. 70% image A + 30% image B, and the
+# loss uses the same 70/30 mix of their labels.
 def mixup_batch(imgs, labels, alpha=0.2):
     """MixUp: convex combination of two images and their labels."""
     lam = float(np.random.beta(alpha, alpha))
@@ -378,6 +458,9 @@ def mixup_batch(imgs, labels, alpha=0.2):
     mixed = lam * imgs + (1.0 - lam) * imgs[idx]
     return mixed, labels, labels[idx], lam
 
+# --- cutmix_batch ------------------------------------------------------------
+# CutMix: pastes a rectangle cut from image B onto image A; the label mix
+# is proportional to the pasted area.
 def cutmix_batch(imgs, labels, alpha=1.0):
     """CutMix: replace a rectangular patch of each image with another image's patch."""
     lam = float(np.random.beta(alpha, alpha))
@@ -394,6 +477,9 @@ def cutmix_batch(imgs, labels, alpha=1.0):
     imgs_mix[:, :, x1:x2, y1:y2] = shuffled_imgs[:, :, x1:x2, y1:y2]
     return imgs_mix, labels, shuffled_labels, lam
 
+# --- EMA ---------------------------------------------------------------------
+# Exponential Moving Average of the weights: shadow = 0.999*shadow +
+# 0.001*current, after every step. Gives a smoother, often more accurate model.
 class EMA:
     """Exponential moving average of model weights (float params + buffers)."""
     def __init__(self, model, decay):
@@ -403,6 +489,8 @@ class EMA:
     def _snapshot(self, model):
         return {k: v.detach().clone() for k, v in model.state_dict().items()}
 
+    # --- EMA.update ----------------------------------------------------------
+    # After each training step: shadow = decay*shadow + (1-decay)*current weights.
     @torch.no_grad()
     def update(self, model):
         for k, v in model.state_dict().items():
@@ -414,6 +502,8 @@ class EMA:
             else:
                 self.shadow[k].copy_(v)
 
+    # --- EMA.state_dict ------------------------------------------------------
+    # Copy of the averaged (EMA) weights, used for validation and saving.
     def state_dict(self):
         return {k: v.detach().clone() for k, v in self.shadow.items()}
 
@@ -421,6 +511,9 @@ class EMA:
         self.shadow = {k: v.detach().clone() for k, v in sd.items()}
 
 
+# --- train_one_epoch ---------------------------------------------------------
+# One pass over the training set: forward pass -> loss -> backward pass
+# (gradients) -> optimizer step -> EMA update. Returns loss and accuracy.
 def train_one_epoch(model, loader, criterion, optimizer, ep_str="", aug="both", aug_prob=0.5, ema=None):
     model.train()
     total_loss, correct, total = 0, 0, 0
@@ -441,6 +534,7 @@ def train_one_epoch(model, loader, criterion, optimizer, ep_str="", aug="both", 
             loss = criterion(outputs, labels)
         loss.backward()
         optimizer.step()
+        # IMPORTANT BUG FIX (explained below): EMA is updated after every batch.
         # EMA must track every optimizer step. Updating once per epoch (the old
         # behaviour) left the shadow weights ~0.999**epochs of the UNTRAINED
         # initialisation -- 98% untrained after 20 epochs -- so every reported
@@ -456,6 +550,8 @@ def train_one_epoch(model, loader, criterion, optimizer, ep_str="", aug="both", 
             print(f"  {ep_str} batch {i+1}/{n} | loss:{total_loss/total:.4f} acc:{correct/total:.4f} lr:{lr:.1e}")
     return total_loss / total, correct / total
 
+# --- validate ----------------------------------------------------------------
+# Measures loss and accuracy on the validation set without learning.
 def validate(model, loader, criterion):
     model.eval()
     total_loss, correct, total = 0, 0, 0
@@ -469,6 +565,8 @@ def validate(model, loader, criterion):
             total += imgs.size(0)
     return total_loss / total, correct / total
 
+# --- resolve_init ------------------------------------------------------------
+# Turns the --init option into a weights file path.
 def resolve_init(init, models_dir):
     """Resolve --init value to a backbone file path (or None)."""
     if not init:
@@ -484,6 +582,10 @@ def resolve_init(init, models_dir):
     return None
 
 
+# --- train -------------------------------------------------------------------
+# The full training run: builds data loaders and model, runs Phase 1 then
+# Phase 2, keeps the best checkpoint, writes <model>_efficientnet_history.json
+# (loss/accuracy per epoch) and stops early if accuracy is stuck at chance.
 def train(model_name, max_epochs=20, unfreeze_n=7, phase2_lr=2e-5, phase1_epochs=8, resume=False,
           arch="efficientnet_b0", img_size=224, aug="both", ema_decay=0.999, balanced=True,
           init_path=None):
@@ -557,6 +659,7 @@ def train(model_name, max_epochs=20, unfreeze_n=7, phase2_lr=2e-5, phase1_epochs
         scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max_epochs, eta_min=1e-6)
 
     for epoch in range(start_epoch, max_epochs):
+        # Switch from Phase 1 (frozen backbone) to Phase 2 (fine-tune last blocks).
         if epoch == phase1_epochs and phase == 1:
             print(f"  >>> Phase 2: unfreezing last {unfreeze_n} blocks, LR -> {phase2_lr:.0e}")
             unfreeze_last_n(model, n=unfreeze_n)
@@ -574,6 +677,7 @@ def train(model_name, max_epochs=20, unfreeze_n=7, phase2_lr=2e-5, phase1_epochs
         t0 = time.time()
         ep_str = f"Ep{epoch+1}P{phase}"
         train_loss, train_acc = train_one_epoch(model, train_loader, criterion, optimizer, ep_str, aug=aug, ema=ema)
+        # Validation: compare raw weights vs EMA weights, keep the better one.
         # Score the raw model AND the EMA, then keep whichever is genuinely
         # better. Never trust one blindly -- that is what hid the bug above.
         val_loss, val_acc = validate(model, val_loader, criterion)
@@ -595,6 +699,7 @@ def train(model_name, max_epochs=20, unfreeze_n=7, phase2_lr=2e-5, phase1_epochs
         history["val_acc"].append(val_acc)
 
         tag = ""
+        # Save the model only when validation accuracy improves (best checkpoint).
         if val_acc > best_acc:
             best_acc = val_acc
             _sd = ema.state_dict() if (best_is_ema and ema is not None) else model.state_dict()

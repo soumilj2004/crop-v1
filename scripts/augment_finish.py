@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/augment_finish.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Early experiment: augmented wheat images up to 600 per class when we had
+#   very little wheat data. Not used for the final models.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """Finish augmenting wheat to 600 per class."""
 import random
 from pathlib import Path

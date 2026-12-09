@@ -1,3 +1,16 @@
+# =============================================================================
+# FILE: scripts/filter_images.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Data cleaning filters: removes non-photos (drawings, diagrams,
+#   screenshots - detected by very low colour saturation) and wide field shots
+#   where the leaf does not fill the frame. Rejected images are moved, not
+#   deleted.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Apply photographic + close-up filters to raw images.
 Move rejected images to data/raw_excluded_non_photo/.
@@ -13,6 +26,8 @@ RAW = BASE / "data" / "raw"
 EXCLUDED = BASE / "data" / "raw_excluded_non_photo"
 EXCLUDED.mkdir(parents=True, exist_ok=True)
 
+# --- is_likely_photograph ----------------------------------------------------
+# False for images with very low average saturation (not a real photo).
 def is_likely_photograph(img_path, min_mean_saturation=18):
     """Reject line drawings, diagrams, screenshots (low avg saturation)."""
     img = Image.open(img_path).convert("HSV")
@@ -20,6 +35,8 @@ def is_likely_photograph(img_path, min_mean_saturation=18):
     mean_saturation = arr[:, :, 1].mean()
     return mean_saturation >= min_mean_saturation
 
+# --- is_closeup_leaf_shot ----------------------------------------------------
+# False if green vegetation covers too little of the frame.
 def is_closeup_leaf_shot(img_path, min_vegetation_fraction=0.35):
     """Reject wide field shots where vegetation doesn't dominate frame."""
     img = Image.open(img_path).convert("HSV")
@@ -28,6 +45,8 @@ def is_closeup_leaf_shot(img_path, min_vegetation_fraction=0.35):
     is_vegetation_like = (h >= 20) & (h <= 150) & (s > 25) & (v > 20) & (v < 240)
     return is_vegetation_like.mean() >= min_vegetation_fraction
 
+# --- run_filters -------------------------------------------------------------
+# Applies both filters to one crop's raw images.
 def run_filters(crop):
     raw_dir = RAW / crop
     if not raw_dir.exists():

@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/validate_lwdcd.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Opens every LWDCD2020 image and lists any corrupt files.
+#
+# ROLE: tiny check script used during development to print counts or
+#       numbers. Not part of the app.
+# =============================================================================
+
 import os
 import sys
 from PIL import Image

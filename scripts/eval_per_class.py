@@ -1,3 +1,19 @@
+# =============================================================================
+# FILE: scripts/eval_per_class.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Evaluates a trained model on the held-out TEST split (images the model
+#   never saw during training or model selection). Prints and saves:
+#   accuracy, precision / recall / F1 for every class, macro-F1 and the
+#   confusion matrix. These are the numbers reported in the paper
+#   (rice 95.65%, wheat 91.04%).
+#
+# ROLE: part of the FINAL pipeline used for the reported results.
+#
+# HOW TO RUN:
+#   python scripts/eval_per_class.py --model wheat --split test
+# =============================================================================
+
 """
 Per-class evaluation (the shipping gate): precision / recall / F1 per class,
 macro F1, accuracy, and confusion matrix on a test split.
@@ -26,6 +42,9 @@ CLASSES = {
 }
 
 
+# --- main --------------------------------------------------------------------
+# Loads the checkpoint, predicts every test image, then computes the
+# per-class metrics and writes a JSON report next to the checkpoint.
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, choices=list(CLASSES))

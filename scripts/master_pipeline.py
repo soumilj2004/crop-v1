@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/master_pipeline.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Early all-in-one script: download -> dedup -> split -> train.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Master download + split + train script.
 Downloads real images from multiple sources, rebuilds splits, trains all models.
@@ -18,6 +28,8 @@ from collections import defaultdict
 DATA_DIR = Path("data")
 RAW_DIR = DATA_DIR / "raw"
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     h = hashlib.md5()
     with open(path, "rb") as f:
@@ -25,6 +37,8 @@ def md5_file(path):
             h.update(chunk)
     return h.hexdigest()
 
+# --- save_image --------------------------------------------------------------
+# Saves an image to disk as RGB JPEG.
 def save_image(image, save_path):
     save_path = Path(save_path)
     save_path.parent.mkdir(parents=True, exist_ok=True)
@@ -38,6 +52,8 @@ def save_image(image, save_path):
     except:
         return False
 
+# --- deduplicate_folder ------------------------------------------------------
+# Deletes exact duplicate images (same MD5) inside a folder.
 def deduplicate_folder(folder_path):
     folder_path = Path(folder_path)
     seen = {}
@@ -315,6 +331,8 @@ def create_wheat_stage_data():
 # ============================================================
 # DEDUPLICATE ALL
 # ============================================================
+# --- deduplicate_all ---------------------------------------------------------
+# Runs duplicate removal on every class folder.
 def deduplicate_all():
     print("\n" + "="*60)
     print("Deduplicating all classes")
@@ -334,6 +352,8 @@ def deduplicate_all():
 # ============================================================
 # CREATE SPLITS
 # ============================================================
+# --- create_splits -----------------------------------------------------------
+# Splits images into train / val / test folders.
 def create_splits():
     print("\n" + "="*60)
     print("Creating train/val/test splits")
@@ -446,6 +466,8 @@ def create_splits():
         print(f"  {crop_type}: {n} -> train:{n_train} val:{n_val} test:{n-n_train-n_val}")
 
 
+# --- print_summary -----------------------------------------------------------
+# Prints how many images each class/split has.
 def print_summary():
     print("\n" + "="*60)
     print("FINAL SUMMARY")

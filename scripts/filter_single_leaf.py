@@ -1,3 +1,15 @@
+# =============================================================================
+# FILE: scripts/filter_single_leaf.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Extra rice filter: keeps images where ONE leaf dominates the frame (one big
+#   connected green region) instead of many overlapping leaves - tried to get
+#   cleaner stage labels for rice.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Option A: Single-leaf-dominant filter for rice.
 Detects images where ONE large connected vegetation component dominates the frame
@@ -14,6 +26,8 @@ RAW = BASE / "data" / "raw"
 EXCLUDED = BASE / "data" / "raw_excluded_non_photo"
 EXCLUDED.mkdir(parents=True, exist_ok=True)
 
+# --- is_single_leaf_dominant -------------------------------------------------
+# True if the largest connected green region is most of the vegetation.
 def is_single_leaf_dominant(img_path, min_dominant_fraction=0.55):
     """
     Returns True if a single connected vegetation component covers >= min_dominant_fraction
@@ -55,6 +69,8 @@ def is_single_leaf_dominant(img_path, min_dominant_fraction=0.55):
     
     return dominant_fraction >= min_dominant_fraction and span_score >= 0.6
 
+# --- apply_single_leaf_filter ------------------------------------------------
+# Runs the check on every rice image and moves rejects aside.
 def apply_single_leaf_filter(crop="rice"):
     raw_dir = RAW / crop
     excluded_dir = EXCLUDED / crop

@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/split_data.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Earlier split builder: MD5 dedup -> stratified 70/15/15 split -> crop
+#   and stage splits. Superseded by leakproof_bootstrap.py.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Data splitting: deduplicate (MD5) -> stratified split (70/15/15) -> save.
 Must run AFTER downloading and organizing raw images into data/raw/<crop>/<Class>/
@@ -22,6 +33,8 @@ SPLIT_DIR = Path("data/split")
 RICE_CLASSES = ["Bacterial Blight", "Blast", "Brown Spot", "Tungro", "Healthy"]
 WHEAT_CLASSES = ["Leaf Rust", "Loose Smut", "Crown & Root Rot", "Healthy"]
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     hash_md5 = hashlib.md5()
     with open(path, "rb") as f:
@@ -29,6 +42,8 @@ def md5_file(path):
             hash_md5.update(chunk)
     return hash_md5.hexdigest()
 
+# --- deduplicate_folder ------------------------------------------------------
+# Deletes exact duplicate images (same MD5) inside a folder.
 def deduplicate_folder(folder_path):
     """Remove exact duplicate images by MD5 hash."""
     folder_path = Path(folder_path)
@@ -68,6 +83,8 @@ def deduplicate_folder(folder_path):
     
     return total, removed
 
+# --- split_dataset -----------------------------------------------------------
+# Stratified 70/15/15 split of the de-duplicated images of one crop.
 def split_dataset(crop_name, classes):
     """Split deduplicated images into train/val/test."""
     print(f"\n{'='*50}")
@@ -149,6 +166,8 @@ def split_dataset(crop_name, classes):
     with open(split_crop_dir / "split_info.json", "w") as f:
         json.dump(split_info, f, indent=2)
 
+# --- create_crop_split -------------------------------------------------------
+# Builds the rice-vs-wheat dataset from the existing splits.
 def create_crop_split():
     """Create rice vs wheat binary classification dataset from existing splits."""
     print(f"\n{'='*50}")
@@ -184,6 +203,8 @@ def create_crop_split():
         
         print(f"  {split}: rice={rice_count}, wheat={wheat_count}")
 
+# --- create_stage_splits -----------------------------------------------------
+# Builds early/mid/late folders from diseased images (Healthy excluded).
 def create_stage_splits(crop_name, disease_classes):
     """Create stage classification splits from disease images only (exclude Healthy)."""
     print(f"\n{'='*50}")
@@ -230,6 +251,8 @@ def create_stage_splits(crop_name, disease_classes):
             counts[stage] = n
         print(f"  {split}: {counts}")
 
+# --- main --------------------------------------------------------------------
+# Runs dedup, splits, crop split and stage splits.
 def main():
     print("=" * 60)
     print("DATA SPLITTING PIPELINE")

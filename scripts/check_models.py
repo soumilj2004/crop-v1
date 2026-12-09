@@ -1,3 +1,13 @@
+# =============================================================================
+# FILE: scripts/check_models.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Opens saved model files and prints what is inside them.
+#
+# ROLE: tiny check script used during development to print counts or
+#       numbers. Not part of the app.
+# =============================================================================
+
 import torch, os
 
 models_dir = 'C:/CropGuardAI/cropguard_ai/models'

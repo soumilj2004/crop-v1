@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/download_wheat_fast.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Tries several small HuggingFace datasets to collect wheat images quickly.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Fast wheat dataset downloader - tries multiple small HuggingFace datasets.
 Each source is small enough to download quickly.
@@ -18,6 +28,8 @@ WHEAT_DIR = RAW_DIR / "wheat"
 WHEAT_DIR.mkdir(parents=True, exist_ok=True)
 
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     hash_md5 = hashlib.md5()
     with open(path, "rb") as f:
@@ -26,6 +38,8 @@ def md5_file(path):
     return hash_md5.hexdigest()
 
 
+# --- save_image --------------------------------------------------------------
+# Saves an image to disk as RGB JPEG.
 def save_image(image, save_path):
     save_path = Path(save_path)
     save_path.parent.mkdir(parents=True, exist_ok=True)
@@ -43,6 +57,8 @@ def save_image(image, save_path):
         return False
 
 
+# --- deduplicate_folder ------------------------------------------------------
+# Deletes exact duplicate images (same MD5) inside a folder.
 def deduplicate_folder(folder_path):
     folder_path = Path(folder_path)
     seen_hashes = {}
@@ -406,6 +422,8 @@ def merge_augmented_rice():
     shutil.rmtree(str(aug_dir), ignore_errors=True)
 
 
+# --- deduplicate_all ---------------------------------------------------------
+# Runs duplicate removal on every class folder.
 def deduplicate_all():
     """Deduplicate all wheat classes."""
     print("\nDeduplicating wheat classes...")
@@ -416,6 +434,8 @@ def deduplicate_all():
             print(f"  {cls}: {unique} unique, {dupes} removed")
 
 
+# --- create_splits -----------------------------------------------------------
+# Splits images into train / val / test folders.
 def create_splits():
     """Recreate all splits with new data."""
     print("\nCreating splits...")
@@ -546,6 +566,8 @@ def create_splits():
             print(f"  {dataset}_stage/{stage}: {n} -> train:{len(splits['train'])} val:{len(splits['val'])} test:{len(splits['test'])}")
 
 
+# --- print_summary -----------------------------------------------------------
+# Prints how many images each class/split has.
 def print_summary():
     print("\n" + "=" * 70)
     print("FINAL DATA SUMMARY")

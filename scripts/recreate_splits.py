@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/recreate_splits.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Earlier script that rebuilt all split folders in a flat structure.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """Recreate all data splits - flat structure."""
 import random
 import shutil

@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+# =============================================================================
+# FILE: scripts/download_all_datasets.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Downloads and organises the rice and wheat datasets from HuggingFace and
+#   maps their many class names onto our 5 rice / 4 wheat classes.
+#
+# ROLE: earlier / one-off helper from development. Kept for the record;
+#       not needed to run the app or to reproduce the final results.
+# =============================================================================
+
 """
 Download and prepare all datasets for CropGuard AI using HuggingFace datasets.
 Rice: minhhungg/rice-disease-dataset (37,978 images, 21 classes -> map to 5)
@@ -26,6 +37,8 @@ RAW_DIR.mkdir(parents=True, exist_ok=True)
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
 
+# --- md5_file ----------------------------------------------------------------
+# MD5 fingerprint of a file, used to find exact duplicate images.
 def md5_file(path):
     """Compute MD5 hash of a file."""
     hash_md5 = hashlib.md5()
@@ -35,6 +48,8 @@ def md5_file(path):
     return hash_md5.hexdigest()
 
 
+# --- save_image --------------------------------------------------------------
+# Saves an image to disk as RGB JPEG.
 def save_image(image, save_path):
     """Save PIL image to path, handling format conversion."""
     save_path = Path(save_path)
@@ -55,6 +70,8 @@ def save_image(image, save_path):
         return False
 
 
+# --- deduplicate_folder ------------------------------------------------------
+# Deletes exact duplicate images (same MD5) inside a folder.
 def deduplicate_folder(folder_path):
     """Remove exact duplicate images by MD5 hash."""
     folder_path = Path(folder_path)
@@ -645,6 +662,8 @@ def merge_augmented_rice():
 # ============================================================
 # CREATE SPLITS
 # ============================================================
+# --- create_splits -----------------------------------------------------------
+# Splits images into train / val / test folders.
 def create_splits(dataset_name, class_names, train_pct=0.7, val_pct=0.15, test_pct=0.15, seed=42):
     """Create train/val/test splits for a dataset."""
     print(f"\nCreating splits for {dataset_name}...")

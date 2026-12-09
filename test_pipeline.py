@@ -1,3 +1,14 @@
+# =============================================================================
+# FILE: test_pipeline.py
+#
+# WHAT THIS FILE DOES (simple English):
+#   Runs the full pipeline in plain Python (no web server) on one sample image:
+#   crop -> disease -> stage -> weather -> recommendation, printing each step.
+#   Handy for showing the pipeline step by step.
+#
+# ROLE: development check, not part of the app.
+# =============================================================================
+
 import torch
 from torchvision import models
 from torchvision import transforms
