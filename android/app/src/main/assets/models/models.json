@@ -1,0 +1,56 @@
+{
+ "crop": {
+  "file": "crop.onnx",
+  "arch": "efficientnet_b0",
+  "input_size": 224,
+  "classes": [
+   "rice",
+   "wheat"
+  ]
+ },
+ "rice": {
+  "file": "rice.onnx",
+  "arch": "efficientnet_b0",
+  "input_size": 224,
+  "classes": [
+   "Bacterial Blight",
+   "Blast",
+   "Brown Spot",
+   "Healthy",
+   "Tungro"
+  ]
+ },
+ "wheat": {
+  "file": "wheat.onnx",
+  "arch": "efficientnet_b0",
+  "input_size": 224,
+  "classes": [
+   "Crown & Root Rot",
+   "Healthy",
+   "Leaf Rust",
+   "Loose Smut"
+  ]
+ },
+ "wheat_stage": {
+  "file": "wheat_stage.onnx",
+  "arch": "mobilenet_v3_small",
+  "input_size": 128,
+  "classes": [
+   "early",
+   "mid",
+   "late"
+  ]
+ },
+ "normalize": {
+  "mean": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "std": [
+   0.229,
+   0.224,
+   0.225
+  ]
+ }
+}
