@@ -31,21 +31,12 @@ This engine imports from there and adds risk assessment + recommendation logic.
 from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, List, Optional
-try:
-    from cropguard_ai.weather.client import WeatherData
-except ImportError:
-    from weather.client import WeatherData
+from weather.client import WeatherData
 
-try:
-    from cropguard_ai.knowledge.knowledge_base import (
-        Stage, DiseaseType, TreatmentPlan, DiseaseInfo,
-        RICE_KNOWLEDGE, WHEAT_KNOWLEDGE, DISEASE_KEY_MAP,
-    )
-except ImportError:
-    from knowledge.knowledge_base import (
-        Stage, DiseaseType, TreatmentPlan, DiseaseInfo,
-        RICE_KNOWLEDGE, WHEAT_KNOWLEDGE, DISEASE_KEY_MAP,
-    )
+from knowledge.knowledge_base import (
+    Stage, DiseaseType, TreatmentPlan, DiseaseInfo,
+    RICE_KNOWLEDGE, WHEAT_KNOWLEDGE, DISEASE_KEY_MAP,
+)
 
 
 # --- RiskLevel ---------------------------------------------------------------

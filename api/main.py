@@ -24,7 +24,7 @@
 #   /static/...  serves the HTML pages (demo.html etc.)
 #
 # HOW TO RUN:
-#   cd cropguard_ai
+#   (from the repository root)
 #   python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 #   then open http://127.0.0.1:8000/static/demo.html
 # =============================================================================

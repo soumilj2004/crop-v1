@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-BASE = Path("C:/CropGuardAI/cropguard_ai")
+BASE = Path(__file__).resolve().parents[1]
 
 # --- lesion_ratio ------------------------------------------------------------
 # Lesion ratio of one image: (leaf pixels that are not green) / (leaf pixels).

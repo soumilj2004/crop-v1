@@ -38,8 +38,8 @@ Folder layout expected (the parent folder name is taken as the expected class):
 
 Usage (with the API already running):
 
-    python scripts/demo_preflight.py --images "C:\\CropGuardAI\\demo v2"
-    python scripts/demo_preflight.py --images "C:\\CropGuardAI\\demo v2" --report-only
+    python scripts/demo_preflight.py --images "path/to/demo_images"
+    python scripts/demo_preflight.py --images "path/to/demo_images" --report-only
     python scripts/demo_preflight.py --images "..." --only-matches   # backup page keeps only correct predictions
 """
 

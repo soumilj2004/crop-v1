@@ -13,7 +13,7 @@
 import os, shutil
 from pathlib import Path
 
-BASE = Path("C:/CropGuardAI/cropguard_ai")
+BASE = Path(__file__).resolve().parents[1]
 SPLIT = BASE / "data" / "split"
 CROP = SPLIT / "crop"
 

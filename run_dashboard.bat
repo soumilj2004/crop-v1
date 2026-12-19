@@ -7,7 +7,7 @@ REM ======================================================================
 REM CropGuardAI Training Dashboard Launcher (Windows)
 REM Usage: run_dashboard.bat
 
-cd /d "%~dp0.."
+cd /d "%~dp0"
 
 REM Check if streamlit is installed
 python -c "import streamlit" 2>nul

@@ -1,19 +1,48 @@
-data/
-archive/models/
-models/*_checkpoint.pt
-models/*_log.txt
+# Data, trained weights and run outputs (too large for git)
+/data/
+/models/
+/logs/
+/training_outputs/
+/archive/
+*.pt
+*.pth
+*.onnx
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 .pytest_cache/
 venv/
-*.log
-training_script.log
+.venv/
+
+# Local secrets and signing keys
 .env
+*.jks
+*.keystore
+keystore.properties
+
+# Android build output
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+
+# Local scratch
+/backend/
+/frontend/
+/colab_pkg/
+/gpu_pkg_wheat/
+/cropguard_colab.ipynb
+/wheat_*_log.txt
 *.zip
-colab_pkg/
-gpu_pkg_wheat/
-cropguard_colab.ipynb
-models/
-logs/
+*.log
 *.bak
-wheat_*_log.txt
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

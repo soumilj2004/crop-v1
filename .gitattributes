@@ -1,0 +1,7 @@
+# Store text with LF; check out Windows scripts with CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jar binary

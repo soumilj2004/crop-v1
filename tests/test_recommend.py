@@ -21,11 +21,11 @@ Tests cover all diseases, stages, edge cases, and critical assertions.
 """
 
 import pytest
-from cropguard_ai.recommend.engine import (
+from recommend.engine import (
     get_engine, RecommendationEngine,
     RecommendationResult, RiskLevel, Stage, DiseaseType
 )
-from cropguard_ai.weather.client import WeatherData
+from weather.client import WeatherData
 
 
 # --- TestRecommendationEngine ------------------------------------------------

@@ -15,7 +15,7 @@
 """
 Merge normalized LWDCD2020 images into the wheat TRAIN split only.
 
-Design decision (documented in PLAN.md): the existing val/test splits stay
+Design decision (documented in docs/archive/PLAN.md): the existing val/test splits stay
 untouched so every model keeps the same honest benchmark. LWDCD2020 field
 images are added ONLY to train, with an 'lwdcd_' filename prefix so provenance
 is visible. Idempotent: files already merged are skipped.
