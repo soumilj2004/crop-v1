@@ -59,7 +59,7 @@ else:
 # 4. Weather
 weather = fetch_live_weather()
 if weather:
-    print(f"4. Weather: {weather.temperature_c:.1f}°C, {weather.humidity_pct:.0f}% humidity, {weather.rainfall_mm:.1f}mm rain")
+    print(f"4. Weather: {weather.temperature_c:.1f}°C, {weather.humidity_pct}% humidity, {weather.rainfall_mm}mm rain")
 else:
     print("4. Weather: unavailable")
     from weather.client import WeatherData

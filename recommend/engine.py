@@ -89,21 +89,18 @@ WEATHER_RISK_RULES = {
         "high_msg": "High humidity with rainfall favors bacterial ooze and splash dispersal",
         "low_msg": "Dry conditions reduce bacterial spread"
     },
-    DiseaseType.VIRAL: {
-        "threshold": lambda t, h, r: 25 <= t <= 32,
-        "high_msg": "Warm temperatures favor leafhopper vector population growth",
-        "low_msg": "Cooler temperatures reduce vector activity"
-    },
     DiseaseType.SEEDBORNE_FUNGAL: {
         "threshold": lambda t, h, r: 18 <= t <= 24 and h >= 60,
         "high_msg": "Moderate temperatures with humidity favor spore release at flowering",
         "low_msg": "Conditions less favorable for spore dispersal"
     },
-    DiseaseType.SOILBORNE_FUNGAL: {
-        "threshold": lambda t, h, r: r > 15 or h >= 85,
-        "high_msg": "Waterlogged soil and high humidity favor root/crown pathogen development",
-        "low_msg": "Drier conditions reduce soil-borne pathogen pressure"
-    },
+}
+
+# Diseases that a single weather reading can't rate. The answer is UNKNOWN,
+# with the reason, instead of an invented risk level.
+NOT_WEATHER_RATED = {
+    DiseaseType.VIRAL: "Tungro spreads through leafhoppers, so weather alone can't rate the risk; scout for the vector",
+    DiseaseType.SOILBORNE_FUNGAL: "Crown and root rot damage depends on moisture and heat stress over the season, so today's weather can't rate the risk",
 }
 
 
@@ -112,6 +109,9 @@ WEATHER_RISK_RULES = {
 # of pathogen. Returns UNKNOWN if there is no weather data.
 def assess_weather_risk(disease_type: DiseaseType, weather: Optional[WeatherData]) -> tuple[RiskLevel, str]:
     """Assess disease risk based on current weather."""
+    if disease_type in NOT_WEATHER_RATED:
+        return RiskLevel.UNKNOWN, NOT_WEATHER_RATED[disease_type]
+    
     if weather is None:
         return RiskLevel.UNKNOWN, "Weather data unavailable; cannot assess environmental risk"
     
@@ -140,15 +140,9 @@ def assess_weather_risk(disease_type: DiseaseType, weather: Optional[WeatherData
     elif disease_type == DiseaseType.BACTERIAL:
         if h >= 65:
             return RiskLevel.MODERATE, "Elevated humidity; bacterial spread possible"
-    elif disease_type == DiseaseType.VIRAL:
-        if 20 <= t <= 35:
-            return RiskLevel.MODERATE, "Temperatures favor vector activity"
     elif disease_type == DiseaseType.SEEDBORNE_FUNGAL:
         if 18 <= t <= 24 and h >= 60:
             return RiskLevel.MODERATE, "Moderate conditions for spore release at flowering"
-    elif disease_type == DiseaseType.SOILBORNE_FUNGAL:
-        if r > 15 or h >= 85:
-            return RiskLevel.MODERATE, "Elevated soil moisture; root pathogen risk"
     
     return RiskLevel.LOW, rule["low_msg"]
 

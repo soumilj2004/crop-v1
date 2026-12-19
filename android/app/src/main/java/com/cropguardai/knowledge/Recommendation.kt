@@ -78,6 +78,9 @@ class RecommendationEngine(private val kb: KbFile) {
 
     private fun assessRisk(type: String, w: WeatherDto?): Pair<String, String> {
         val t = w?.temperatureC; val h = w?.humidityPct; val r = w?.rainfallMm
+        // A single weather reading can't rate these (same rule as recommend/engine.py).
+        if (type == "viral") return "unknown" to "Tungro spreads through leafhoppers, so weather alone can't rate the risk; scout for the vector"
+        if (type == "soilborne_fungal") return "unknown" to "Crown and root rot damage depends on moisture and heat stress over the season, so today's weather can't rate the risk"
         if (w == null) return "unknown" to "Weather data unavailable; cannot assess environmental risk"
         if (t == null || h == null || r == null) return "unknown" to "Weather data incomplete; cannot assess environmental risk"
         return when (type) {
@@ -91,18 +94,9 @@ class RecommendationEngine(private val kb: KbFile) {
                 h >= 65 -> "moderate" to "Elevated humidity; bacterial spread possible"
                 else -> "low" to "Dry conditions reduce bacterial spread"
             }
-            "viral" -> when {
-                t in 25.0..32.0 -> "high" to "Warm temperatures favor leafhopper vector population growth"
-                t in 20.0..35.0 -> "moderate" to "Temperatures favor vector activity"
-                else -> "low" to "Cooler temperatures reduce vector activity"
-            }
             "seedborne_fungal" -> when {
                 t in 18.0..24.0 && h >= 60 -> "high" to "Moderate temperatures with humidity favor spore release at flowering"
                 else -> "low" to "Conditions less favorable for spore dispersal"
-            }
-            "soilborne_fungal" -> when {
-                r > 15 || h >= 85 -> "high" to "Waterlogged soil and high humidity favor root/crown pathogen development"
-                else -> "low" to "Drier conditions reduce soil-borne pathogen pressure"
             }
             else -> "unknown" to "No risk rule defined for this disease type"
         }

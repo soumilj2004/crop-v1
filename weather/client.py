@@ -56,8 +56,8 @@ class LocationData:
 @dataclass
 class WeatherData:
     temperature_c: float
-    humidity_pct: float
-    rainfall_mm: float
+    humidity_pct: Optional[float]
+    rainfall_mm: Optional[float]
     wind_kph: float
     source: str = "open_meteo"
 
@@ -138,20 +138,18 @@ class WeatherClient:
             if temp is None:
                 return None
             
-            # Get current hour's humidity and rainfall
-            humidity = 50.0  # fallback
-            rainfall = 0.0
-            
             # Humidity and rain come as hourly lists - pick the value for the
-            # current hour.
-            if "relative_humidity_2m" in hourly and "time" in hourly:
-                from datetime import datetime
-                now_str = datetime.now().strftime("%Y-%m-%dT%H:00")
-                times = hourly["time"]
-                if now_str in times:
-                    idx = times.index(now_str)
-                    humidity = hourly["relative_humidity_2m"][idx]
-                    rainfall = hourly.get("precipitation", [0])[idx]
+            # current hour, using the location's own clock (not this PC's).
+            # A missing value stays None, so the risk is reported as unknown
+            # instead of being worked out from a made-up number.
+            humidity = None
+            rainfall = None
+            hour = (current.get("time") or "")[:13] + ":00"
+            times = hourly.get("time") or []
+            if hour in times:
+                idx = times.index(hour)
+                humidity = (hourly.get("relative_humidity_2m") or [None] * len(times))[idx]
+                rainfall = (hourly.get("precipitation") or [None] * len(times))[idx]
             
             weather = WeatherData(
                 temperature_c=temp,

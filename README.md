@@ -37,7 +37,7 @@ photo ─► Crop router ─► Disease model ─► Stage step ─► Weather �
 **Honest limitations:**
 - Stage labels are computed from colour (pseudo-labels), not marked by experts.
 - A rice stage CNN only reached chance level, so rice uses the transparent HSV rule instead.
-- **Treatment doses aren't verified.** They have no cited sources ([audit](docs/SOURCING_AUDIT.md)), and a later check against India's registered-pesticide list found errors in some of them. The corrected engine isn't in this version. Don't apply these doses in the field; follow the product label and a local agricultural officer.
+- **Treatment doses aren't verified.** They have no cited sources ([audit](docs/SOURCING_AUDIT.md)), and a later check against India's registered-pesticide list found errors. The antibiotic advice and the crown rot advice are fixed, but at least one overstated dose and some unregistered products remain. Don't apply these doses in the field; follow the product label and a local agricultural officer.
 
 ## How to run
 

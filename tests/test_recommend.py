@@ -123,7 +123,7 @@ class TestRecommendationEngine:
             assert result.disease_type == DiseaseType.SOILBORNE_FUNGAL.value
             assert "NO EFFECTIVE IN-SEASON CHEMICAL RESCUE" in result.treatment.action.upper()
             assert "seed treatment" in result.treatment.chemical.lower()
-            assert any("drainage" in c.lower() for c in result.treatment.cultural)
+            assert any("irrigate" in c.lower() for c in result.treatment.cultural)
     
     def test_wheat_healthy(self, engine):
         """Test Healthy wheat."""
@@ -168,11 +168,12 @@ class TestRecommendationEngine:
         result = engine.get_recommendation("rice", "Bacterial Blight", "early", 0.9, weather)
         assert result.risk_level == RiskLevel.HIGH
     
-    def test_viral_risk_temp_driven(self, engine):
-        """Viral risk driven by temperature (vector activity)."""
+    def test_viral_risk_not_rated_from_weather(self, engine):
+        """Tungro spreads by leafhopper, so weather alone gives UNKNOWN."""
         weather = WeatherData(temperature_c=28, humidity_pct=50, rainfall_mm=0, wind_kph=5)
         result = engine.get_recommendation("rice", "Tungro", "early", 0.9, weather)
-        assert result.risk_level in [RiskLevel.HIGH, RiskLevel.MODERATE]
+        assert result.risk_level == RiskLevel.UNKNOWN
+        assert "leafhopper" in result.risk_reason
     
     def test_no_weather_returns_unknown(self, engine):
         """Missing weather returns UNKNOWN risk."""
@@ -195,10 +196,10 @@ class TestRecommendationEngine:
         assert result.risk_level in [RiskLevel.HIGH, RiskLevel.MODERATE]
     
     def test_soilborne_fungal_weather(self, engine):
-        """Soilborne fungal: heavy rain or very high humidity."""
+        """Crown rot: a wet day must not be reported as high risk."""
         weather = WeatherData(temperature_c=20, humidity_pct=90, rainfall_mm=20, wind_kph=5)
         result = engine.get_recommendation("wheat", "Crown & Root Rot", "mid", 0.9, weather)
-        assert result.risk_level == RiskLevel.HIGH
+        assert result.risk_level == RiskLevel.UNKNOWN
 
 
 if __name__ == "__main__":

@@ -161,8 +161,8 @@ async def recommend(req: RecommendRequest):
     if req.temperature_c is not None:
         weather = WeatherData(
             temperature_c=req.temperature_c,
-            humidity_pct=req.humidity_pct or 50,
-            rainfall_mm=req.rainfall_mm or 0,
+            humidity_pct=req.humidity_pct,
+            rainfall_mm=req.rainfall_mm,
             wind_kph=req.wind_kph or 0
         )
     

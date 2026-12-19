@@ -98,9 +98,9 @@ RICE_KNOWLEDGE: Dict[str, DiseaseInfo] = {
                 ]
             ),
             Stage.MID: TreatmentPlan(
-                action="Copper spray + streptomycin if severe",
-                chemical="Copper oxychloride 50% WP + Streptomycin sulfate",
-                dosage="2.5-3 g/L + 0.5 g/L",
+                action="Copper spray",
+                chemical="Copper oxychloride 50% WP",
+                dosage="2.5-3 g/L water",
                 timing="Immediate; protect flag leaf and panicle",
                 cultural=[
                     "Rogue severely infected plants",
@@ -116,7 +116,6 @@ RICE_KNOWLEDGE: Dict[str, DiseaseInfo] = {
                 cultural=[
                     "No effective rescue treatment once systemic",
                     "Plan resistant variety for next season",
-                    "Seed treatment with streptomycin for next crop",
                     "Crop rotation with non-host"
                 ]
             ),
@@ -456,7 +455,7 @@ WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
             "Plants stunted, yellowing, premature ripening (whiteheads)",
             "Plants pull easily (rotted crown)"
         ],
-        spread_conditions="Waterlogged soil, high humidity ≥85%, 15-25°C; continuous wheat favors buildup",
+        spread_conditions="Continuous wheat favors buildup; moisture and heat stress during grain fill increases whiteheads and yield loss",
         treatments={
             Stage.EARLY: TreatmentPlan(
                 action="NO EFFECTIVE IN-SEASON CHEMICAL RESCUE - soil-borne",
@@ -464,8 +463,7 @@ WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
                 dosage="Fluquinconazole 2.5% FS: 20 mL/kg seed; Silthiofam 250 g/L FS: 40 mL/kg seed",
                 timing="Pre-planting seed treatment",
                 cultural=[
-                    "Improve drainage - #1 management",
-                    "Avoid waterlogging",
+                    "Irrigate on time; avoid moisture stress, especially during grain fill",
                     "Crop rotation (2+ years non-cereal)",
                     "Balanced nutrition (adequate P, Zn)"
                 ]
@@ -476,7 +474,7 @@ WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
                 dosage="Fluquinconazole 1.5% FS: 400 mL/100kg seed or Silthiofam 125 g/L FS: 200 mL/100kg seed",
                 timing="Treat seed BEFORE next planting",
                 cultural=[
-                    "Improve field drainage",
+                    "Irrigate on time; avoid moisture stress during grain fill",
                     "Crop rotation away from continuous wheat",
                     "No effective foliar fungicide for root/crown rot"
                 ]
@@ -487,7 +485,7 @@ WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
                 dosage="Fluquinconazole 1.5% FS: 400 mL/100kg seed or Silthiofam 125 g/L FS: 200 mL/100kg seed",
                 timing="Treat seed BEFORE next planting",
                 cultural=[
-                    "Improve field drainage",
+                    "Irrigate on time; avoid moisture stress during grain fill",
                     "Crop rotation away from continuous wheat",
                     "Harvest affected areas separately if possible"
                 ]
@@ -497,7 +495,7 @@ WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
                 chemical="None",
                 dosage="N/A",
                 timing="N/A",
-                cultural=["Maintain good drainage", "Crop rotation", "Standard management"]
+                cultural=["Irrigate on time", "Crop rotation", "Standard management"]
             ),
         }
     ),
