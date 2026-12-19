@@ -37,6 +37,7 @@ photo ─► Crop router ─► Disease model ─► Stage step ─► Weather �
 **Honest limitations:**
 - Stage labels are computed from colour (pseudo-labels), not marked by experts.
 - A rice stage CNN only reached chance level, so rice uses the transparent HSV rule instead.
+- **Treatment doses aren't verified.** They have no cited sources ([audit](docs/SOURCING_AUDIT.md)), and a later check against India's registered-pesticide list found errors in some of them. The corrected engine isn't in this version. Don't apply these doses in the field; follow the product label and a local agricultural officer.
 
 ## How to run
 
@@ -46,8 +47,34 @@ python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 # open http://127.0.0.1:8000/static/demo.html
 ```
 Before a demo, run `python -m weather.client --prime` on good Wi-Fi.
-Tests import the code as the package `cropguard_ai`, so run them from the folder that contains `cropguard_ai/`: `python -m pytest cropguard_ai/tests -v` (20 tests).
-Trained `.pt` weights and the datasets aren't stored in this repo because of their size.
+
+`python run.py` (or `run.bat` / `run.sh`) starts the same app in a desktop window.
+
+Trained `.pt` weights and the datasets aren't stored in this repo because of their size. Put the weights in `models/`.
+
+**Tests** need no weights or network:
+
+```bash
+python -m pytest
+```
+
+## Android app
+
+`android/` is an offline Android version: the same models exported to ONNX and run on the phone, with internet used only for weather. See [android/README.md](android/README.md).
+
+## Repository layout
+
+```
+api/         FastAPI server and web pages
+inference.py Model loading and prediction
+knowledge/   Treatment knowledge base
+recommend/   Recommendation engine
+weather/     Live weather client with offline cache
+scripts/     Data, training and evaluation pipeline
+tests/       Unit tests
+android/     Offline Android app
+docs/        Sourcing audit and archived notes
+```
 
 ## Code map: where to look when explaining
 
@@ -66,7 +93,7 @@ Trained `.pt` weights and the datasets aren't stored in this repo because of the
 | `api/static/demo.html` | Live demo page |
 | `tests/test_recommend.py` | Unit tests for the recommendation engine |
 
-Every code file starts with a plain-English header block, and the main functions have a comment above them. Each script's header says whether it belongs to the **final pipeline** or is an **earlier/one-off helper** kept for the record.
+Every code file starts with a plain-English header block, and the main functions have a comment above them. The pipeline order is in [scripts/README.md](scripts/README.md); superseded experiments are in `scripts/archive/`.
 
 ## Acknowledgments
 Rice data: Sethy et al. (Mendeley); wheat data: multiple public sources plus LWDCD2020. Weather: Open-Meteo, ip-api.com. Models: PyTorch / torchvision (ImageNet-pretrained EfficientNet-B0).
