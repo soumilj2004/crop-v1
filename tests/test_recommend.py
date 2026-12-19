@@ -60,7 +60,10 @@ class TestRecommendationEngine:
         for stage in [Stage.EARLY, Stage.MID, Stage.LATE]:
             result = engine.get_recommendation("rice", "Blast", stage.value, 0.95)
             assert result.disease_name == "Blast"
-            assert "Tricyclazole" in result.treatment.chemical or "Isoprothiolane" in result.treatment.chemical
+            assert result.treatment.products
+            # Every product offered must be one registered in India for rice blast.
+            assert all("Rice" in p.registered_for and "blast" in p.registered_for
+                       for p in result.treatment.products)
             assert result.treatment.action
     
     def test_rice_brown_spot(self, engine):
@@ -98,7 +101,10 @@ class TestRecommendationEngine:
         for stage in [Stage.EARLY, Stage.MID, Stage.LATE]:
             result = engine.get_recommendation("wheat", "Leaf Rust", stage.value, 0.85)
             assert result.disease_name == "Leaf Rust (Brown Rust)"
-            assert "Propiconazole" in result.treatment.chemical or "Tebuconazole" in result.treatment.chemical or "Prothioconazole" in result.treatment.chemical
+            assert result.treatment.products
+            # Every product offered must be registered in India for wheat rust.
+            assert all("Wheat" in p.registered_for and "rust" in p.registered_for
+                       for p in result.treatment.products)
             assert result.treatment.action
     
     def test_wheat_loose_smut_no_foliar_treatment(self, engine):
@@ -122,8 +128,14 @@ class TestRecommendationEngine:
             assert result.disease_name == "Crown & Root Rot"
             assert result.disease_type == DiseaseType.SOILBORNE_FUNGAL.value
             assert "NO EFFECTIVE IN-SEASON CHEMICAL RESCUE" in result.treatment.action.upper()
-            assert "seed treatment" in result.treatment.chemical.lower()
+            # No product may be offered: none is registered in India for this
+            # disease, and the two named by version 1 were not registered here
+            # at all.
+            assert result.treatment.products == []
+            assert result.treatment.withholds_spray
             assert any("irrigate" in c.lower() for c in result.treatment.cultural)
+            assert any("no seed treatment is registered in india" in c.lower()
+                       for c in result.treatment.cultural)
     
     def test_wheat_healthy(self, engine):
         """Test Healthy wheat."""
@@ -149,12 +161,17 @@ class TestRecommendationEngine:
     
     # ===== WEATHER RISK TESTS =====
     
-    def test_fungal_high_risk_weather(self, engine):
-        """Fungal disease + high humidity + warm temp = HIGH risk."""
+    def test_fungal_single_reading_is_capped_at_moderate(self, engine):
+        """One wet, warm reading cannot prove infection, so it must not say HIGH.
+
+        A single reading says nothing about how LONG the leaf stayed wet, which
+        is what decides infection. Version 1 returned HIGH here.
+        """
         weather = WeatherData(temperature_c=28, humidity_pct=85, rainfall_mm=10, wind_kph=5)
         result = engine.get_recommendation("rice", "Blast", "early", 0.9, weather)
-        assert result.risk_level == RiskLevel.HIGH
-        assert "humidity" in result.risk_reason.lower() or "temperature" in result.risk_reason.lower()
+        assert result.risk_level == RiskLevel.MODERATE
+        assert "snapshot" in result.risk_reason.lower()
+        assert result.advisory["infection_risk"]["method"] == "snapshot"
     
     def test_fungal_low_risk_weather(self, engine):
         """Fungal disease + dry/cool = LOW risk."""
@@ -162,11 +179,11 @@ class TestRecommendationEngine:
         result = engine.get_recommendation("rice", "Blast", "early", 0.9, weather)
         assert result.risk_level == RiskLevel.LOW
     
-    def test_bacterial_high_risk_weather(self, engine):
-        """Bacterial + high humidity + rain = HIGH risk."""
+    def test_bacterial_single_reading_is_capped_at_moderate(self, engine):
+        """Same cap for the bacterial model: a snapshot never returns HIGH."""
         weather = WeatherData(temperature_c=30, humidity_pct=80, rainfall_mm=10, wind_kph=5)
         result = engine.get_recommendation("rice", "Bacterial Blight", "early", 0.9, weather)
-        assert result.risk_level == RiskLevel.HIGH
+        assert result.risk_level == RiskLevel.MODERATE
     
     def test_viral_risk_not_rated_from_weather(self, engine):
         """Tungro spreads by leafhopper, so weather alone gives UNKNOWN."""
@@ -189,11 +206,12 @@ class TestRecommendationEngine:
     
     # ===== SEEDBORNE/SOILBORNE SPECIFIC WEATHER =====
     
-    def test_seedborne_fungal_weather(self, engine):
-        """Seedborne fungal: moderate temp + humidity at flowering."""
+    def test_loose_smut_risk_not_rated_from_weather(self, engine):
+        """By the time smutted heads show, infection happened last season."""
         weather = WeatherData(temperature_c=20, humidity_pct=65, rainfall_mm=0, wind_kph=5)
         result = engine.get_recommendation("wheat", "Loose Smut", "mid", 0.9, weather)
-        assert result.risk_level in [RiskLevel.HIGH, RiskLevel.MODERATE]
+        assert result.risk_level == RiskLevel.UNKNOWN
+        assert "flowering" in result.risk_reason.lower()
     
     def test_soilborne_fungal_weather(self, engine):
         """Crown rot: a wet day must not be reported as high risk."""

@@ -25,38 +25,116 @@
     "Lesions coalesce, leaves dry and die",
     "Bacterial ooze visible on lesions in morning"
    ],
+   "spread_conditions": "25-34 C with humidity above 70%; spreads in strong winds and continuous heavy rain through bacterial ooze from lesions. Susceptible varieties under high nitrogen are most at risk.",
+   "scouting_threshold": null,
+   "do_not_use": [
+    {
+     "name": "Streptomycin sulphate + Tetracycline hydrochloride (sold as streptocycline)",
+     "reason": "These are human antibiotics - streptomycin is used to treat tuberculosis. India notified a draft order prohibiting their manufacture and formulation for agriculture from February 2022 and a complete ban on use from January 2024, on antimicrobial-resistance grounds. They still appear in the registration list and in older advisories, but this app does not recommend them. A copper product registered for this disease is listed instead.",
+     "source": "moafw_strepto_draft"
+    }
+   ],
    "treatments": {
     "early": {
-     "action": "Copper-based spray + field sanitation",
-     "chemical": "Copper oxychloride 50% WP",
-     "dosage": "2.5-3 g/L water",
-     "timing": "Apply at first sign; repeat at 10-14 day intervals if conditions persist",
+     "action": "Copper spray plus field sanitation",
+     "chemical": "Copper hydroxide 53.8% DF or Copper sulphate pentahydrate 6% SC",
+     "dosage": "Copper hydroxide 53.8% DF: 1500 g per hectare in 500 L water; Copper sulphate pentahydrate 6% SC: 1000 ml per hectare in 500 L water",
+     "timing": "At the first streaks. Repeat only if wet, windy weather continues; observe the waiting period before harvest.",
      "cultural": [
-      "Remove and destroy infected plant debris",
-      "Avoid overhead irrigation when possible",
-      "Ensure balanced N fertilization (excess N increases susceptibility)"
+      "Drain the field for a few days if it can be drained safely - the bacteria move in standing and flood water",
+      "Stop or reduce nitrogen top-dressing; excess nitrogen makes the crop more susceptible",
+      "Avoid walking through and handling the crop while the leaves are wet, which spreads the ooze",
+      "Remove and destroy infected debris and volunteer plants"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 21,
+     "products": [
+      {
+       "name": "Copper hydroxide 53.8% DF",
+       "registered_for": "Rice: bacterial leaf blight and false smut",
+       "dose": {
+        "per_hectare": "1500 g",
+        "per_litre_of_water": "3 g",
+        "per_knapsack_tank_15l": "45 g",
+        "per_acre": "607 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 10,
+       "resistance_group": "FRAC M01 (multi-site, inorganic copper)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      },
+      {
+       "name": "Copper sulphate pentahydrate 6% SC",
+       "registered_for": "Rice: bacterial leaf blight",
+       "dose": {
+        "per_hectare": "1000 ml",
+        "per_litre_of_water": "2 ml",
+        "per_knapsack_tank_15l": "30 ml",
+        "per_acre": "405 ml",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 21,
+       "resistance_group": "FRAC M01 (multi-site, inorganic copper)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "irri_blb"
      ]
     },
     "mid": {
-     "action": "Copper spray",
-     "chemical": "Copper oxychloride 50% WP",
-     "dosage": "2.5-3 g/L water",
-     "timing": "Immediate; protect flag leaf and panicle",
+     "action": "Copper spray; protect the flag leaf and panicle",
+     "chemical": "Copper hydroxide 53.8% DF",
+     "dosage": "Copper hydroxide 53.8% DF: 1500 g per hectare in 500 L water",
+     "timing": "Immediately, and before the panicle emerges. Copper slows spread, it does not cure infected leaves.",
      "cultural": [
-      "Rogue severely infected plants",
-      "Improve field drainage",
-      "Reduce plant density if excessive"
+      "Rogue severely infected hills where only a few are affected",
+      "Keep nitrogen low until the crop recovers",
+      "Reduce plant density at the next transplanting if the canopy stays wet"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 10,
+     "products": [
+      {
+       "name": "Copper hydroxide 53.8% DF",
+       "registered_for": "Rice: bacterial leaf blight and false smut",
+       "dose": {
+        "per_hectare": "1500 g",
+        "per_litre_of_water": "3 g",
+        "per_knapsack_tank_15l": "45 g",
+        "per_acre": "607 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 10,
+       "resistance_group": "FRAC M01 (multi-site, inorganic copper)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "irri_blb"
      ]
     },
     "late": {
-     "action": "Limited curative options; focus on next crop",
-     "chemical": "Copper oxychloride (protect remaining foliage)",
-     "dosage": "3 g/L",
-     "timing": "If panicle not yet emerged; otherwise prepare for next season",
+     "action": "No effective rescue once the crop is this far gone - plan for the next crop",
+     "chemical": "None",
+     "dosage": "N/A",
+     "timing": "Do not spray if harvest is near; copper needs 10-21 days before harvest depending on the product.",
      "cultural": [
-      "No effective rescue treatment once systemic",
-      "Plan resistant variety for next season",
-      "Crop rotation with non-host"
+      "Choose a resistant variety for the next season - this is the only reliable control",
+      "Use clean seed; the bacteria can carry over on seed",
+      "Destroy infected stubble and volunteer plants after harvest",
+      "Keep nitrogen balanced in the next crop"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": [
+      "irri_blb"
      ]
     },
     "none": {
@@ -65,10 +143,14 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Maintain good agronomic practices",
-      "Balanced fertilization",
-      "Proper water management"
-     ]
+      "Balanced nitrogen",
+      "Clean seed",
+      "Good water management"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
@@ -77,43 +159,136 @@
    "pathogen": "Magnaporthe oryzae",
    "type": "fungal",
    "symptoms": [
-    "Diamond-shaped lesions with gray center and brown margin",
-    "Lesions on leaves, nodes, panicles (neck blast)",
-    "White to gray sporulation in lesion centers under humidity",
-    "Neck blast causes panicle breakage and whiteheads"
+    "Diamond-shaped lesions with grey centres and brown margins",
+    "Lesions join and kill whole leaves",
+    "Brown collar rot where the blade meets the sheath",
+    "Neck blast: the panicle neck rots and the head goes blank"
+   ],
+   "spread_conditions": "Spores need free moisture on the leaf. The hours of dew needed fall as it gets warmer: about 12 hours at 16 C down to about 8 hours at 27 C. Most favourable when the mean temperature over the past few days is 20-25 C.",
+   "scouting_threshold": null,
+   "do_not_use": [
+    {
+     "name": "Azoxystrobin 23% SC on its own",
+     "reason": "Not registered in India for rice as a single product. Azoxystrobin is registered for rice only in combination products. It was recommended by an earlier version of this app.",
+     "source": "cibrc_fungicides"
+    }
    ],
    "treatments": {
     "early": {
-     "action": "Protective fungicide application",
+     "action": "Protective fungicide spray",
      "chemical": "Tricyclazole 75% WP",
-     "dosage": "0.6 g/L water (600 g/ha)",
-     "timing": "At first lesion appearance; critical before panicle emergence",
+     "dosage": "Tricyclazole 75% WP: 300-400 g per hectare in 500 L water",
+     "timing": "At the first lesions, and before the panicle emerges. Blast spreads fastest in a wet canopy, so spray on a dry leaf and let it dry before the next wet night.",
      "cultural": [
-      "Avoid excessive N; split application",
-      "Maintain shallow water (not flooded) during susceptible stages",
-      "Use resistant varieties where available"
+      "Stop nitrogen top-dressing; a lush, soft canopy blasts worse",
+      "Keep a shallow water layer rather than letting the field dry out - drought stress worsens blast",
+      "Use a resistant variety next season where one is available"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 30,
+     "products": [
+      {
+       "name": "Tricyclazole 75% WP",
+       "registered_for": "Rice: blast",
+       "dose": {
+        "per_hectare": "300-400 g",
+        "per_litre_of_water": "0.6-0.8 g",
+        "per_knapsack_tank_15l": "9-12 g",
+        "per_acre": "121-162 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 30,
+       "resistance_group": "FRAC 16.1 (melanin biosynthesis inhibitor)",
+       "note": "The registration list gives 225-300 g active ingredient per hectare, which is this amount of the 75% WP product.",
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "yoshino_blast"
      ]
     },
     "mid": {
-     "action": "Curative + protective fungicide",
+     "action": "Fungicide spray; protect the flag leaf before heading",
      "chemical": "Tricyclazole 75% WP or Isoprothiolane 40% EC",
-     "dosage": "Tricyclazole: 0.6 g/L; Isoprothiolane: 1.5 mL/L",
-     "timing": "Immediate; prioritize flag leaf and panicle protection",
+     "dosage": "Tricyclazole 75% WP: 300-400 g per hectare in 500 L water; Isoprothiolane 40% EC: 750 ml per hectare in 500 L water",
+     "timing": "Immediately. The flag leaf and the neck are what decide yield, so cover them well.",
      "cultural": [
-      "Drain field if waterlogged",
-      "Remove collateral weed hosts",
-      "Synchronize planting in area to reduce inoculum buildup"
+      "Alternate the two products rather than spraying the same one repeatedly, so the fungus does not build resistance",
+      "Remove grassy weed hosts on the bunds",
+      "Do not let the field dry out during heading"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 60,
+     "products": [
+      {
+       "name": "Tricyclazole 75% WP",
+       "registered_for": "Rice: blast",
+       "dose": {
+        "per_hectare": "300-400 g",
+        "per_litre_of_water": "0.6-0.8 g",
+        "per_knapsack_tank_15l": "9-12 g",
+        "per_acre": "121-162 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 30,
+       "resistance_group": "FRAC 16.1 (melanin biosynthesis inhibitor)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      },
+      {
+       "name": "Isoprothiolane 40% EC",
+       "registered_for": "Rice: blast",
+       "dose": {
+        "per_hectare": "750 ml",
+        "per_litre_of_water": "1.5 ml",
+        "per_knapsack_tank_15l": "22.5 ml",
+        "per_acre": "304 ml",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 60,
+       "resistance_group": "FRAC 6 (phospholipid biosynthesis)",
+       "note": "Waiting period is 60 days, so it is only for early in the season, not near harvest.",
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "yoshino_blast"
      ]
     },
     "late": {
-     "action": "Neck blast emergency spray",
-     "chemical": "Tricyclazole 75% WP or Azoxystrobin 23% SC",
-     "dosage": "Tricyclazole: 0.6 g/L; Azoxystrobin: 1 mL/L",
-     "timing": "At booting/heading if neck blast risk high",
+     "action": "Spray only if the panicle neck can still be protected",
+     "chemical": "Picoxystrobin 22.52% SC",
+     "dosage": "Picoxystrobin 22.52% SC: 600 ml per hectare in 500 L water",
+     "timing": "At booting or heading, if neck blast is the risk. Check the waiting period first: tricyclazole needs 30 days before harvest, picoxystrobin 12.",
      "cultural": [
-      "Harvest early if severe",
-      "Burn straw after harvest",
-      "Seed treatment for next season (tricyclazole)"
+      "If the heads are already blank, a spray cannot bring them back - save the cost",
+      "Burn or remove the straw after harvest; the fungus survives on it",
+      "Plan a resistant variety and treated seed for next season"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 12,
+     "products": [
+      {
+       "name": "Picoxystrobin 22.52% SC",
+       "registered_for": "Rice: blast",
+       "dose": {
+        "per_hectare": "600 ml",
+        "per_litre_of_water": "1.2 ml",
+        "per_knapsack_tank_15l": "18 ml",
+        "per_acre": "243 ml",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 12,
+       "resistance_group": "FRAC 11 (QoI strobilurin)",
+       "note": "The shortest waiting period of the registered blast products, so it is the one that still fits when harvest is close.",
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "yoshino_blast"
      ]
     },
     "none": {
@@ -122,54 +297,158 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Maintain good agronomic practices",
-      "Monitor regularly"
-     ]
+      "Split nitrogen rather than one heavy dose",
+      "Keep shallow standing water",
+      "Resistant variety where available"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
   "rice|brown_spot": {
    "display_name": "Brown Spot",
-   "pathogen": "Bipolaris oryzae (Helminthosporium oryzae)",
+   "pathogen": "Bipolaris oryzae (Cochliobolus miyabeanus)",
    "type": "fungal",
    "symptoms": [
-    "Small circular to oval brown spots with yellow halo",
-    "Spots coalesce into larger patches",
-    "Glumes show dark brown to black discoloration",
-    "Seedling blight causes patchy stand"
+    "Brown oval spots with a grey centre and a yellow halo",
+    "Spots evenly scattered over the whole leaf",
+    "Dark brown spots on the glumes, discoloured grain",
+    "Worst on starved, stressed or drought-hit crops"
+   ],
+   "spread_conditions": "Wet leaves for 16 hours or more at 25-30 C give high infection; 25 C is the most favourable temperature. Brown spot is above all a disease of stress - poor soil fertility and short water supply - not only of wet weather.",
+   "scouting_threshold": null,
+   "do_not_use": [
+    {
+     "name": "Mancozeb 75% WP for brown spot on rice",
+     "reason": "Registered on rice for blast, not for brown spot. It was recommended by an earlier version of this app.",
+     "source": "cibrc_fungicides"
+    },
+    {
+     "name": "Propiconazole 25% EC and Tebuconazole 25.9% EC for brown spot on rice",
+     "reason": "On rice these are registered for sheath blight (and, for tebuconazole, blast) - not for brown spot. Both were recommended by an earlier version of this app.",
+     "source": "cibrc_fungicides"
+    }
    ],
    "treatments": {
     "early": {
-     "action": "Mancozeb spray + correct soil nutrition",
-     "chemical": "Mancozeb 75% WP",
-     "dosage": "2.5 g/L water",
-     "timing": "At first symptoms; repeat at 10-14 day intervals",
+     "action": "Correct the nutrition first; spray only if spots keep spreading",
+     "chemical": "Metiram 70% WG",
+     "dosage": "Metiram 70% WG: 1500-2000 g per hectare in 500 L water",
+     "timing": "At the first spots. Fixing potassium and water usually does more than a spray.",
      "cultural": [
-      "Apply potassium fertilizer (K deficiency is key predisposing factor)",
-      "Use disease-free seed",
-      "Seed treatment with carbendazim"
+      "Apply potassium if the soil is short of it - potassium deficiency is the single biggest reason this disease appears",
+      "Keep the water supply steady; drought stress brings brown spot on",
+      "Use clean, well-filled seed"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 51,
+     "products": [
+      {
+       "name": "Metiram 70% WG",
+       "registered_for": "Rice: blast and brown spot",
+       "dose": {
+        "per_hectare": "1500-2000 g",
+        "per_litre_of_water": "3-4 g",
+        "per_knapsack_tank_15l": "45-60 g",
+        "per_acre": "607-809 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 51,
+       "resistance_group": "FRAC M03 (multi-site, dithiocarbamate)",
+       "note": "Waiting period is 51 days, so this is an early-season option only.",
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "brown_spot_review",
+      "obusan_1982"
      ]
     },
     "mid": {
-     "action": "Systemic fungicide + nutrition correction",
-     "chemical": "Propiconazole 25% EC or Tebuconazole 25.9% EC",
-     "dosage": "Propiconazole: 1 mL/L; Tebuconazole: 0.75 mL/L",
-     "timing": "When spots cover >5% leaf area",
+     "action": "Fungicide spray plus nutrition correction",
+     "chemical": "Metiram 70% WG or Ediphenphos 50% EC",
+     "dosage": "Metiram 70% WG: 1500-2000 g per hectare in 500 L water; Ediphenphos 50% EC: 500-600 ml per hectare in 750 L water",
+     "timing": "When spots cover more than about 5% of the leaf area and the weather stays wet. Check the waiting period against your expected harvest date.",
      "cultural": [
-      "Foliar K spray (K2SO4 1%) if deficiency confirmed",
-      "Improve drainage",
-      "Avoid water stress"
+      "A 1% potassium sulphate foliar spray where deficiency is confirmed",
+      "Avoid water stress through grain filling",
+      "Do not add extra nitrogen alone; the imbalance is the problem"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 51,
+     "products": [
+      {
+       "name": "Metiram 70% WG",
+       "registered_for": "Rice: blast and brown spot",
+       "dose": {
+        "per_hectare": "1500-2000 g",
+        "per_litre_of_water": "3-4 g",
+        "per_knapsack_tank_15l": "45-60 g",
+        "per_acre": "607-809 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 51,
+       "resistance_group": "FRAC M03 (multi-site, dithiocarbamate)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      },
+      {
+       "name": "Ediphenphos 50% EC",
+       "registered_for": "Rice: brown leaf spot and blast",
+       "dose": {
+        "per_hectare": "500-600 ml",
+        "per_litre_of_water": "0.67-0.8 ml",
+        "per_knapsack_tank_15l": "10-12 ml",
+        "per_acre": "202-243 ml",
+        "spray_volume_litres_per_hectare": 750
+       },
+       "pre_harvest_interval_days": 21,
+       "resistance_group": "FRAC 6 (organophosphate, lipid synthesis)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "brown_spot_review"
      ]
     },
     "late": {
-     "action": "Protect panicles; plan next season",
-     "chemical": "Propiconazole 25% EC",
-     "dosage": "1 mL/L",
-     "timing": "If grain filling not complete",
+     "action": "Protect the grain if filling is not finished; otherwise prepare for the next crop",
+     "chemical": "Ediphenphos 50% EC",
+     "dosage": "Ediphenphos 50% EC: 500-600 ml per hectare in 750 L water",
+     "timing": "Only if grain filling is still under way and the waiting period fits. Ediphenphos needs 21 days before harvest.",
      "cultural": [
-      "Harvest and destroy infected straw",
-      "Balanced NPK for next crop",
-      "Seed treatment with carbendazim + mancozeb"
+      "Treat the seed before the next sowing; the fungus carries on seed",
+      "Correct potassium and overall fertility for the next crop - this is the real fix",
+      "Remove and destroy infected straw"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 21,
+     "products": [
+      {
+       "name": "Ediphenphos 50% EC",
+       "registered_for": "Rice: brown leaf spot and blast",
+       "dose": {
+        "per_hectare": "500-600 ml",
+        "per_litre_of_water": "0.67-0.8 ml",
+        "per_knapsack_tank_15l": "10-12 ml",
+        "per_acre": "202-243 ml",
+        "spray_volume_litres_per_hectare": 750
+       },
+       "pre_harvest_interval_days": 21,
+       "resistance_group": "FRAC 6 (organophosphate, lipid synthesis)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "brown_spot_review"
      ]
     },
     "none": {
@@ -178,56 +457,158 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Maintain balanced nutrition",
-      "Monitor regularly"
-     ]
+      "Keep potassium adequate",
+      "Steady water supply",
+      "Clean seed"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
   "rice|tungro": {
    "display_name": "Tungro",
-   "pathogen": "Rice tungro bacilliform virus (RTBV) + Rice tungro spherical virus (RTSV)",
+   "pathogen": "Rice tungro bacilliform and spherical viruses, spread by the green leafhopper (Nephotettix virescens)",
    "type": "viral",
    "symptoms": [
-    "Yellow to orange discoloration of entire plant",
-    "Stunted growth, reduced tillering",
-    "Leaves twist and curl downward",
-    "Small, partially filled grains"
+    "Yellow to orange discolouration from the leaf tip downwards",
+    "Stunted plants, fewer tillers",
+    "Young leaves mottled, with rust-coloured specks",
+    "Patches of affected hills, often starting at the field edge"
+   ],
+   "spread_conditions": "Not driven by weather. The virus only moves when the green leafhopper carries it, so the number of leafhoppers in the field is what matters.",
+   "scouting_threshold": "Count green leafhoppers on 10 hills in different parts of the field, in the morning. Treat only above the economic threshold: 2 per hill in a tungro-endemic area, or 5 per hill at the vegetative stage elsewhere.",
+   "do_not_use": [
+    {
+     "name": "Dinotefuran 20% SG for green leafhopper on rice",
+     "reason": "Registered on rice for brown planthopper, not for green leafhopper. It was recommended by an earlier version of this app.",
+     "source": "cibrc_insecticides"
+    },
+    {
+     "name": "Any fungicide or bactericide for tungro",
+     "reason": "Tungro is a virus. Fungicides and antibiotics do nothing to it and are wasted money.",
+     "source": "tnau_glh"
+    }
    ],
    "treatments": {
     "early": {
-     "action": "VECTOR CONTROL ONLY - no antiviral treatment exists",
-     "chemical": "Systemic insecticide for leafhopper control",
-     "dosage": "Imidacloprid 17.8% SL: 0.3 mL/L or Thiamethoxam 25% WG: 0.5 g/L",
-     "timing": "At first sign of leafhopper infestation or tungro symptoms",
+     "action": "Rogue infected plants and control the leafhopper vector - there is no cure for the virus itself",
+     "chemical": "Thiamethoxam 25% WG or Imidacloprid 17.8% SL",
+     "dosage": "Thiamethoxam 25% WG: 100 g per hectare in 500 L water; Imidacloprid 17.8% SL: 100-125 ml per hectare in 500 L water",
+     "timing": "Count the leafhoppers first. Spray only above the threshold, and spray the weeds on the bunds too, because that is where the leafhoppers shelter.",
      "cultural": [
-      "Rogue and destroy infected plants immediately",
-      "Synchronous planting across area",
-      "Remove grassy weeds (alternate hosts)",
-      "Use resistant varieties (e.g., IR64, Vikramarya)"
+      "Pull out and bury or burn infected hills as soon as you see them - they are the source for the rest of the field",
+      "Remove grassy weeds on the bunds, which host both the virus and the leafhopper",
+      "Plant the whole area at the same time so there is no young crop for leafhoppers to move into",
+      "Use a resistant variety next season"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 40,
+     "products": [
+      {
+       "name": "Thiamethoxam 25% WG",
+       "registered_for": "Rice: green leafhopper, planthoppers, stem borer, gall midge, leaf folder",
+       "dose": {
+        "per_hectare": "100 g",
+        "per_litre_of_water": "0.2 g",
+        "per_knapsack_tank_15l": "3 g",
+        "per_acre": "40 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 14,
+       "resistance_group": "IRAC 4A (neonicotinoid)",
+       "note": null,
+       "source": "cibrc_insecticides"
+      },
+      {
+       "name": "Imidacloprid 17.8% SL",
+       "registered_for": "Rice: green leafhopper and planthoppers",
+       "dose": {
+        "per_hectare": "100-125 ml",
+        "per_litre_of_water": "0.2-0.25 ml",
+        "per_knapsack_tank_15l": "3-3.8 ml",
+        "per_acre": "40-51 ml",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 40,
+       "resistance_group": "IRAC 4A (neonicotinoid)",
+       "note": "Waiting period is 40 days - not for use close to harvest.",
+       "source": "cibrc_insecticides"
+      }
+     ],
+     "sources": [
+      "cibrc_insecticides",
+      "tnau_glh",
+      "icar_crri_glh"
      ]
     },
     "mid": {
-     "action": "Intensive vector control + rogueing",
-     "chemical": "Fipronil 5% SC or Dinotefuran 20% SG",
-     "dosage": "Fipronil: 2 mL/L; Dinotefuran: 0.4 g/L",
-     "timing": "Repeated sprays as leafhopper populations dictate",
+     "action": "Keep roguing and keep the leafhopper count down; the infected plants will not recover",
+     "chemical": "Thiamethoxam 25% WG or Buprofezin 25% SC",
+     "dosage": "Thiamethoxam 25% WG: 100 g per hectare in 500 L water; Buprofezin 25% SC: 800 ml per hectare in 500 L water",
+     "timing": "Re-count the leafhoppers before each spray. Do not spray on a calendar - repeated sprays kill the spiders and bugs that eat leafhoppers and can make the problem worse.",
      "cultural": [
-      "Continue rogueing",
-      "Light traps for adult leafhopper monitoring",
-      "Do NOT apply fungicides/bactericides - ineffective"
+      "Continue removing infected hills",
+      "Watch the field edges, where the leafhoppers arrive first",
+      "Do not apply extra nitrogen to 'green up' affected plants"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 20,
+     "products": [
+      {
+       "name": "Thiamethoxam 25% WG",
+       "registered_for": "Rice: green leafhopper and other pests",
+       "dose": {
+        "per_hectare": "100 g",
+        "per_litre_of_water": "0.2 g",
+        "per_knapsack_tank_15l": "3 g",
+        "per_acre": "40 g",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 14,
+       "resistance_group": "IRAC 4A (neonicotinoid)",
+       "note": null,
+       "source": "cibrc_insecticides"
+      },
+      {
+       "name": "Buprofezin 25% SC",
+       "registered_for": "Rice: green leafhopper, brown and white-backed planthoppers",
+       "dose": {
+        "per_hectare": "800 ml",
+        "per_litre_of_water": "1.6 ml",
+        "per_knapsack_tank_15l": "24 ml",
+        "per_acre": "324 ml",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 20,
+       "resistance_group": "IRAC 16 (moulting inhibitor)",
+       "note": "A different mode of action from the neonicotinoids, so alternate with them rather than repeating one.",
+       "source": "cibrc_insecticides"
+      }
+     ],
+     "sources": [
+      "cibrc_insecticides",
+      "tnau_glh",
+      "icar_crri_glh"
      ]
     },
     "late": {
-     "action": "No recovery; vector control to mitigate spread to neighboring fields",
-     "chemical": "Insecticide for leafhopper vector suppression only",
-     "dosage": "As per label for leafhopper",
-     "timing": "If nearby fields at risk",
+     "action": "No recovery for this crop - control the leafhopper vector only to protect neighbouring fields",
+     "chemical": "None",
+     "dosage": "N/A",
+     "timing": "Spray only if nearby young crops are at risk and the leafhopper count is above the threshold.",
      "cultural": [
-      "Harvest early if severely affected",
-      "Destroy crop residue",
-      "Plan resistant variety + seed treatment next season",
-      "Area-wide leafhopper management"
+      "Harvest early if most hills are affected",
+      "Destroy the stubble and ratoon growth, which carry the virus to the next crop",
+      "Plan a resistant variety and a synchronised planting date"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": [
+      "tnau_glh"
      ]
     },
     "none": {
@@ -236,9 +617,14 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Monitor for leafhoppers",
-      "Standard crop management"
-     ]
+      "Scout for leafhoppers weekly",
+      "Keep bunds free of grassy weeds",
+      "Synchronised planting"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
@@ -247,10 +633,13 @@
    "pathogen": "None",
    "type": "fungal",
    "symptoms": [
-    "Green, vigorous leaves",
-    "No lesions or discoloration",
-    "Normal growth and tillering"
+    "Green, healthy leaves",
+    "Strong root system",
+    "Normal growth and development"
    ],
+   "spread_conditions": "N/A",
+   "scouting_threshold": null,
+   "do_not_use": [],
    "treatments": {
     "early": {
      "action": "No treatment needed",
@@ -258,10 +647,12 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Maintain good agronomic practices",
-      "Balanced fertilization",
-      "Proper water management"
-     ]
+      "Standard good agronomic practices"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     },
     "mid": {
      "action": "No treatment needed",
@@ -269,9 +660,12 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Continue monitoring",
-      "Standard crop management"
-     ]
+      "Monitor for any disease onset"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     },
     "late": {
      "action": "No treatment needed",
@@ -279,9 +673,12 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Prepare for harvest",
-      "Plan next season"
-     ]
+      "Monitor for any disease onset"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     },
     "none": {
      "action": "No treatment needed",
@@ -292,7 +689,11 @@
       "Maintain good agronomic practices",
       "Balanced fertilization",
       "Proper water management"
-     ]
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
@@ -301,42 +702,141 @@
    "pathogen": "Puccinia triticina",
    "type": "fungal",
    "symptoms": [
-    "Small, circular to oval orange-brown pustules on leaf upper surface",
+    "Small, round to oval orange-brown pustules on the upper leaf surface",
     "Pustules scattered, not in stripes",
     "Yellow halo around pustules on susceptible varieties",
-    "Premature leaf senescence if severe"
+    "Leaves die early when severe"
+   ],
+   "spread_conditions": "Free moisture is essential. At 15-25 C infection can happen in six to eight hours of dew; cooler nights need longer, about 12 hours at 10 C. Few infections occur above 32 C.",
+   "scouting_threshold": null,
+   "do_not_use": [
+    {
+     "name": "Prothioconazole (alone or mixed with tebuconazole)",
+     "reason": "Not registered in India. It appears in overseas spray guides and was recommended by an earlier version of this app, but it cannot legally be bought or used here.",
+     "source": "cibrc_fungicides"
+    },
+    {
+     "name": "Tebuconazole 25.9% EC for leaf rust on wheat",
+     "reason": "On wheat, tebuconazole products are registered for yellow (stripe) rust and powdery mildew, not for leaf rust; the 25.9% EC formulation is registered on rice only. Use a product registered for leaf rust instead.",
+     "source": "cibrc_fungicides"
+    }
    ],
    "treatments": {
     "early": {
-     "action": "Protective triazole spray at flag leaf emergence",
-     "chemical": "Propiconazole 25% EC or Tebuconazole 25.9% EC",
-     "dosage": "Propiconazole: 1 mL/L (200 mL/ha); Tebuconazole: 0.75 mL/L (150 mL/ha)",
-     "timing": "GS 37-39 (flag leaf emerging); before pustules cover >5% flag leaf",
+     "action": "Protective triazole spray as the flag leaf emerges",
+     "chemical": "Propiconazole 25% EC",
+     "dosage": "Propiconazole 25% EC: 500 ml per hectare in 750 L water",
+     "timing": "At flag leaf emergence, before pustules cover more than about 5% of it. The flag leaf fills the grain, so it is the one worth protecting.",
      "cultural": [
-      "Plant resistant varieties",
-      "Avoid excessive N (delays maturity, increases susceptibility)",
-      "Early planting to escape peak rust"
+      "Grow a resistant variety - the cheapest and most reliable control",
+      "Avoid excess nitrogen, which keeps the crop green and susceptible for longer",
+      "Sow early so the crop escapes the peak rust period"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 30,
+     "products": [
+      {
+       "name": "Propiconazole 25% EC",
+       "registered_for": "Wheat: leaf/brown rust, stem rust, stripe/yellow rust, Karnal bunt",
+       "dose": {
+        "per_hectare": "500 ml",
+        "per_litre_of_water": "0.67 ml",
+        "per_knapsack_tank_15l": "10 ml",
+        "per_acre": "202 ml",
+        "spray_volume_litres_per_hectare": 750
+       },
+       "pre_harvest_interval_days": 30,
+       "resistance_group": "FRAC 3 (DMI triazole)",
+       "note": "ICAR-IIWBR's practice for Indian conditions is one spray of this product at 0.1% in 200 litres of water per hectare at rust initiation.",
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "iiwbr_pocket_guide",
+      "fao_wheat_rusts"
      ]
     },
     "mid": {
-     "action": "Curative triazole or SDHI+triazole mix",
-     "chemical": "Prothioconazole 25% EC or Prothioconazole + Tebuconazole",
-     "dosage": "Prothioconazole: 0.5 L/ha; Mix: per label",
-     "timing": "When pustules on flag leaf or F1, before 50% leaf area affected",
+     "action": "Curative spray while the top leaves are still mostly green",
+     "chemical": "Propiconazole 25% EC or Kresoxim-methyl 44.3% SC",
+     "dosage": "Propiconazole 25% EC: 500 ml per hectare in 750 L water; Kresoxim-methyl 44.3% SC: 500 ml per hectare in 500 L water",
+     "timing": "When pustules reach the flag leaf or the one below it, before half the leaf area is affected.",
      "cultural": [
-      "Monitor nearby fields for early warning",
-      "Ensure good spray coverage (water volume 200 L/ha)"
+      "Use enough water to wet the whole canopy - poor coverage is the usual reason a rust spray disappoints",
+      "Watch neighbouring fields; rust arrives on the wind"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 30,
+     "products": [
+      {
+       "name": "Propiconazole 25% EC",
+       "registered_for": "Wheat: leaf/brown rust and other rusts",
+       "dose": {
+        "per_hectare": "500 ml",
+        "per_litre_of_water": "0.67 ml",
+        "per_knapsack_tank_15l": "10 ml",
+        "per_acre": "202 ml",
+        "spray_volume_litres_per_hectare": 750
+       },
+       "pre_harvest_interval_days": 30,
+       "resistance_group": "FRAC 3 (DMI triazole)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      },
+      {
+       "name": "Kresoxim-methyl 44.3% SC",
+       "registered_for": "Wheat: rust and leaf blight",
+       "dose": {
+        "per_hectare": "500 ml",
+        "per_litre_of_water": "1 ml",
+        "per_knapsack_tank_15l": "15 ml",
+        "per_acre": "202 ml",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 25,
+       "resistance_group": "FRAC 11 (QoI strobilurin)",
+       "note": "A different mode of action from the triazoles, so it is the one to alternate with.",
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "fao_wheat_rusts"
      ]
     },
     "late": {
-     "action": "Late spray only if grain fill not complete",
-     "chemical": "Tebuconazole 25.9% EC",
-     "dosage": "0.75 mL/L (150 mL/ha)",
-     "timing": "Up to GS 71 (watery ripe); observe PHI",
+     "action": "Spray only if grain filling is not finished and the waiting period still fits",
+     "chemical": "Kresoxim-methyl 44.3% SC",
+     "dosage": "Kresoxim-methyl 44.3% SC: 500 ml per hectare in 500 L water",
+     "timing": "Propiconazole needs 30 days before harvest and kresoxim-methyl 25. If harvest is sooner than that, do not spray - the loss is already taken.",
      "cultural": [
-      "Harvest promptly to minimize yield loss",
-      "Destroy volunteer wheat (green bridge)",
-      "Crop rotation with non-host"
+      "Harvest promptly to limit further loss",
+      "Destroy volunteer wheat after harvest - it carries the rust through to the next crop",
+      "Choose a resistant variety next season"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": 25,
+     "products": [
+      {
+       "name": "Kresoxim-methyl 44.3% SC",
+       "registered_for": "Wheat: rust and leaf blight",
+       "dose": {
+        "per_hectare": "500 ml",
+        "per_litre_of_water": "1 ml",
+        "per_knapsack_tank_15l": "15 ml",
+        "per_acre": "202 ml",
+        "spray_volume_litres_per_hectare": 500
+       },
+       "pre_harvest_interval_days": 25,
+       "resistance_group": "FRAC 11 (QoI strobilurin)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "fao_wheat_rusts"
      ]
     },
     "none": {
@@ -345,9 +845,14 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Standard crop management",
-      "Monitor for rust"
-     ]
+      "Resistant variety",
+      "Balanced nitrogen",
+      "Timely sowing"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
@@ -356,43 +861,142 @@
    "pathogen": "Ustilago tritici",
    "type": "seedborne_fungal",
    "symptoms": [
-    "Entire head replaced by black spore mass (olive-brown)",
-    "Only bare rachis remains at maturity",
-    "Spores disperse by wind, leaving rachis",
-    "Infected plants slightly taller, earlier heading"
+    "Heads replaced by a mass of black spores",
+    "Spores blow away, leaving a bare stalk",
+    "Smutted heads emerge earlier than healthy ones",
+    "No symptoms at all before heading"
+   ],
+   "spread_conditions": "Infection happens only at flowering, favoured by frequent rain showers, high humidity and 16-22 C. The fungus then lives inside the seed embryo with no visible sign until the next crop heads.",
+   "scouting_threshold": null,
+   "do_not_use": [
+    {
+     "name": "Triticonazole 2% WS and Difenoconazole 3% WS at the doses previously listed",
+     "reason": "Those formulations and doses do not match any Indian registration for wheat loose smut. The registered triticonazole product for this use is a combination (triticonazole 80 g/l + pyraclostrobin 40 g/l FS at 1.0 ml/kg seed). Carboxin, which is clearly registered for this use, is recommended instead.",
+     "source": "cibrc_fungicides"
+    },
+    {
+     "name": "Hot water seed treatment at 52 C for 10 minutes",
+     "reason": "An earlier version of this app gave this figure. Hot water treatment of wheat seed needs a controlled pre-soak and a precisely held temperature; the wrong combination either fails to kill the fungus or kills the seed. Not given here as a do-it-yourself figure.",
+     "source": "agvic_loose_smut"
+    }
    ],
    "treatments": {
     "early": {
-     "action": "NO FOLIAR TREATMENT EXISTS - seed-borne, systemic in seed",
-     "chemical": "Seed treatment ONLY (for NEXT season)",
-     "dosage": "Difenoconazole 3% WS: 2 mL/kg seed or Tebuconazole 2% DS: 1.25 g/kg or Triticonazole 2% WS: 1.25 mL/kg",
-     "timing": "Treat seed BEFORE next planting",
+     "action": "NO FOLIAR TREATMENT EXISTS - the fungus is inside the seed, where no spray can reach it. Seed treatment for the next crop is the control.",
+     "chemical": "Carboxin 75% WP (seed treatment) or Carboxin 37.5% + Thiram 37.5% WS (seed treatment)",
+     "dosage": "Carboxin 75% WP (seed treatment): 2-2.5 g per kg of seed; Carboxin 37.5% + Thiram 37.5% WS (seed treatment): 3 g per kg of seed",
+     "timing": "Treat the seed before the next sowing. Nothing applied to this crop will change its outcome.",
      "cultural": [
-      "Use certified smut is already inside the seed embryo - no spray can reach it",
-      "Rogue infected heads before spore release if few plants",
-      "Source clean seed for next season"
+      "Buy certified seed, or keep seed only from a field with no smutted heads",
+      "Pull out smutted heads before the spores blow, if there are only a few - bag them rather than shaking them",
+      "ICAR-IIWBR also lists carboxin 75 WP at 1.25 g/kg combined with Trichoderma viride at 4 g/kg as a reduced-chemical option"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [
+      {
+       "name": "Carboxin 75% WP (seed treatment)",
+       "registered_for": "Wheat: loose smut, flag smut, bunt",
+       "dose": {
+        "per_hectare": "2-2.5 g per kg of seed",
+        "per_litre_of_water": null,
+        "per_knapsack_tank_15l": null,
+        "per_acre": "1-1 g",
+        "spray_volume_litres_per_hectare": null
+       },
+       "pre_harvest_interval_days": null,
+       "resistance_group": "FRAC 7 (SDHI)",
+       "note": "One seed treatment before sowing; the registration list notes no waiting period applies.",
+       "source": "cibrc_fungicides"
+      },
+      {
+       "name": "Carboxin 37.5% + Thiram 37.5% WS (seed treatment)",
+       "registered_for": "Wheat: loose smut and other seed-borne diseases",
+       "dose": {
+        "per_hectare": "3 g per kg of seed",
+        "per_litre_of_water": null,
+        "per_knapsack_tank_15l": null,
+        "per_acre": "1 g",
+        "spray_volume_litres_per_hectare": null
+       },
+       "pre_harvest_interval_days": null,
+       "resistance_group": "FRAC 7 + M03",
+       "note": "Applied as a slurry with about 10 ml of water per kg of seed.",
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "agvic_loose_smut",
+      "iiwbr_pocket_guide"
      ]
     },
     "mid": {
-     "action": "NO FOLIAR TREATMENT EXISTS - fungus is inside developing grain",
-     "chemical": "Seed treatment for NEXT season only",
-     "dosage": "Carboxin 37.5% + Thiram 37.5% WS: 2.5 g/kg seed",
-     "timing": "Pre-planting seed treatment",
+     "action": "NO FOLIAR TREATMENT EXISTS - the spores are already spreading to other heads. Treat next season's seed.",
+     "chemical": "Carboxin 37.5% + Thiram 37.5% WS (seed treatment)",
+     "dosage": "Carboxin 37.5% + Thiram 37.5% WS (seed treatment): 3 g per kg of seed",
+     "timing": "Pre-sowing seed treatment for the next crop.",
      "cultural": [
-      "Cannot cure current crop",
-      "Harvest infected areas separately",
-      "Do not save seed from infected fields"
+      "This crop cannot be cured",
+      "Do not keep seed from this field",
+      "Harvest and store affected areas separately"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [
+      {
+       "name": "Carboxin 37.5% + Thiram 37.5% WS (seed treatment)",
+       "registered_for": "Wheat: loose smut and other seed-borne diseases",
+       "dose": {
+        "per_hectare": "3 g per kg of seed",
+        "per_litre_of_water": null,
+        "per_knapsack_tank_15l": null,
+        "per_acre": "1 g",
+        "spray_volume_litres_per_hectare": null
+       },
+       "pre_harvest_interval_days": null,
+       "resistance_group": "FRAC 7 + M03",
+       "note": null,
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "agvic_loose_smut"
      ]
     },
     "late": {
-     "action": "NO FOLIAR TREATMENT EXISTS - seed-borne, systemic in seed",
-     "chemical": "Seed treatment ONLY (for NEXT season)",
-     "dosage": "Difenoconazole 3% WS: 2 mL/kg seed or Tebuconazole 2% DS: 1.25 g/kg or Triticonazole 2% WS: 1.25 mL/kg",
-     "timing": "Treat seed BEFORE next planting",
+     "action": "NO FOLIAR TREATMENT EXISTS at any stage - seed treatment before the next sowing is the only control.",
+     "chemical": "Carboxin 75% WP (seed treatment)",
+     "dosage": "Carboxin 75% WP (seed treatment): 2-2.5 g per kg of seed",
+     "timing": "Pre-sowing seed treatment for the next crop.",
      "cultural": [
-      "Use certified smut-free seed",
-      "Hot water treatment (52°C, 10 min) as alternative",
-      "No in-season chemical rescue possible at any stage"
+      "Use certified seed next season",
+      "A seed treatment every year is what keeps this disease rare",
+      "Clean the seed drill and storage bags"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [
+      {
+       "name": "Carboxin 75% WP (seed treatment)",
+       "registered_for": "Wheat: loose smut, flag smut, bunt",
+       "dose": {
+        "per_hectare": "2-2.5 g per kg of seed",
+        "per_litre_of_water": null,
+        "per_knapsack_tank_15l": null,
+        "per_acre": "1-1 g",
+        "spray_volume_litres_per_hectare": null
+       },
+       "pre_harvest_interval_days": null,
+       "resistance_group": "FRAC 7 (SDHI)",
+       "note": null,
+       "source": "cibrc_fungicides"
+      }
+     ],
+     "sources": [
+      "cibrc_fungicides",
+      "agvic_loose_smut"
      ]
     },
     "none": {
@@ -401,9 +1005,13 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Use certified seed",
+      "Certified or treated seed every season",
       "Standard management"
-     ]
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
@@ -412,43 +1020,78 @@
    "pathogen": "Fusarium spp. (F. culmorum, F. graminearum, F. pseudograminearum) / Rhizoctonia spp.",
    "type": "soilborne_fungal",
    "symptoms": [
-    "Brown to black discoloration of crown and subcrown internode",
-    "Poor root development, brown/black roots",
-    "Plants stunted, yellowing, premature ripening (whiteheads)",
-    "Plants pull easily (rotted crown)"
+    "Brown to black discolouration of the crown and stem base",
+    "Poor, brown or black roots",
+    "Stunted, yellowing plants that ripen early (whiteheads)",
+    "Plants pull up easily because the crown has rotted"
+   ],
+   "spread_conditions": "Builds up on cereal stubble, and infection can happen whenever there is moisture, so wet seasons raise infection. But the yield loss - the whiteheads - is triggered by moisture and heat STRESS during grain filling, and is held back in wet seasons.",
+   "scouting_threshold": null,
+   "do_not_use": [
+    {
+     "name": "Fluquinconazole and silthiofam seed treatments",
+     "reason": "Not registered in India. Both were named by an earlier version of this app with precise doses. No seed treatment is registered in India specifically for wheat crown and root rot.",
+     "source": "cibrc_fungicides"
+    },
+    {
+     "name": "Improving drainage as the main control",
+     "reason": "An earlier version of this app advised draining the field and rated the risk as high after heavy rain. That is backwards: the yield loss comes from moisture and heat stress during grain fill, and wetter conditions buffer against it. Timely irrigation is the right advice.",
+     "source": "grdc_crown_rot"
+    }
    ],
    "treatments": {
     "early": {
-     "action": "NO EFFECTIVE IN-SEASON CHEMICAL RESCUE - soil-borne",
-     "chemical": "Seed treatment for NEXT crop (fluquinconazole/silthiofam)",
-     "dosage": "Fluquinconazole 2.5% FS: 20 mL/kg seed; Silthiofam 250 g/L FS: 40 mL/kg seed",
-     "timing": "Pre-planting seed treatment",
+     "action": "NO EFFECTIVE IN-SEASON CHEMICAL RESCUE - the fungus is in the crown and roots, where a foliar spray cannot reach it",
+     "chemical": "None",
+     "dosage": "N/A",
+     "timing": "Nothing to apply now. What decides the loss is how much moisture and heat stress the crop meets during grain filling, so irrigate on time.",
      "cultural": [
-      "Irrigate on time; avoid moisture stress, especially during grain fill",
-      "Crop rotation (2+ years non-cereal)",
-      "Balanced nutrition (adequate P, Zn)"
+      "Irrigate on time; avoid moisture stress, especially during grain fill, because the whiteheads and the yield loss come from that stress",
+      "Rotate away from cereals for two or more years - the fungus survives on cereal stubble",
+      "Manage stubble so infected residue breaks down before the next cereal crop",
+      "Keep phosphorus and zinc adequate",
+      "No seed treatment is registered in India for this disease, and overseas trials show the ones registered there reduce yield loss only inconsistently - do not expect a seed dressing to solve it"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": [
+      "grdc_crown_rot"
      ]
     },
     "mid": {
      "action": "NO EFFECTIVE IN-SEASON CHEMICAL RESCUE",
-     "chemical": "Seed treatment for NEXT season (fluquinconazole/silthiofam)",
-     "dosage": "Fluquinconazole 1.5% FS: 400 mL/100kg seed or Silthiofam 125 g/L FS: 200 mL/100kg seed",
-     "timing": "Treat seed BEFORE next planting",
+     "chemical": "None",
+     "dosage": "N/A",
+     "timing": "Nothing to apply. Keep the crop out of moisture stress through grain fill.",
      "cultural": [
-      "Irrigate on time; avoid moisture stress during grain fill",
-      "Crop rotation away from continuous wheat",
-      "No effective foliar fungicide for root/crown rot"
+      "Irrigate on time; moisture and heat stress during grain fill is what turns infection into lost yield",
+      "Rotate away from continuous wheat next season",
+      "There is no effective foliar fungicide for a crown and root disease, and no seed treatment is registered in India for it either"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": [
+      "grdc_crown_rot"
      ]
     },
     "late": {
      "action": "NO EFFECTIVE IN-SEASON CHEMICAL RESCUE",
-     "chemical": "Seed treatment for NEXT season (fluquinconazole/silthiofam)",
-     "dosage": "Fluquinconazole 1.5% FS: 400 mL/100kg seed or Silthiofam 125 g/L FS: 200 mL/100kg seed",
-     "timing": "Treat seed BEFORE next planting",
+     "chemical": "None",
+     "dosage": "N/A",
+     "timing": "Nothing to apply. Plan the rotation for next season.",
      "cultural": [
-      "Irrigate on time; avoid moisture stress during grain fill",
-      "Crop rotation away from continuous wheat",
-      "Harvest affected areas separately if possible"
+      "Irrigate on time for whatever grain fill remains",
+      "Harvest affected areas separately where practical",
+      "Test paddocks before sowing the next cereal so you know the inoculum level you are starting from",
+      "A break crop is the only thing that reliably brings the inoculum down; no seed treatment is registered in India for this disease"
+     ],
+     "withholds_spray": true,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": [
+      "grdc_crown_rot"
      ]
     },
     "none": {
@@ -457,10 +1100,14 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Irrigate on time",
       "Crop rotation",
+      "Timely irrigation",
       "Standard management"
-     ]
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
   },
@@ -473,6 +1120,9 @@
     "Strong root system",
     "Normal growth and development"
    ],
+   "spread_conditions": "N/A",
+   "scouting_threshold": null,
+   "do_not_use": [],
    "treatments": {
     "early": {
      "action": "No treatment needed",
@@ -481,7 +1131,11 @@
      "timing": "N/A",
      "cultural": [
       "Standard good agronomic practices"
-     ]
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     },
     "mid": {
      "action": "No treatment needed",
@@ -490,7 +1144,11 @@
      "timing": "N/A",
      "cultural": [
       "Monitor for any disease onset"
-     ]
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     },
     "late": {
      "action": "No treatment needed",
@@ -498,8 +1156,12 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Prepare for harvest"
-     ]
+      "Monitor for any disease onset"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     },
     "none": {
      "action": "No treatment needed",
@@ -507,10 +1169,70 @@
      "dosage": "N/A",
      "timing": "N/A",
      "cultural": [
-      "Standard good agronomic practices"
-     ]
+      "Maintain good agronomic practices",
+      "Balanced fertilization",
+      "Timely irrigation"
+     ],
+     "withholds_spray": false,
+     "pre_harvest_interval_days": null,
+     "products": [],
+     "sources": []
     }
    }
+  }
+ },
+ "sources": {
+  "agvic_loose_smut": {
+   "citation": "Bunts and smuts of cereals. Agriculture Victoria, Department of Energy, Environment and Climate Action. 2023. https://agriculture.vic.gov.au/biosecurity/plant-diseases/grain-pulses-and-cereal-diseases/bunts-and-smuts-of-cereals",
+   "kind": "biological"
+  },
+  "brown_spot_review": {
+   "citation": "A review of brown spot of rice (European Journal of Plant Pathology). Barnwal, M.K., Kotasthane, A., Magculia, N., Mukherjee, P.K., Savary, S. et al.. 2013. https://doi.org/10.1007/s10658-013-0195-6",
+   "kind": "biological"
+  },
+  "cibrc_fungicides": {
+   "citation": "Major Uses of Pesticides: Fungicides (registered under the Insecticides Act, 1968), updated to 30.09.2025. Central Insecticides Board & Registration Committee (CIB&RC), Directorate of Plant Protection, Quarantine & Storage, Government of India. 2025. https://ppqs.gov.in/divisions/cib-rc/major-uses-of-pesticides",
+   "kind": "regulatory"
+  },
+  "cibrc_insecticides": {
+   "citation": "Major Uses of Pesticides: Insecticides (registered under the Insecticides Act, 1968), updated to 30.09.2025. Central Insecticides Board & Registration Committee (CIB&RC), Directorate of Plant Protection, Quarantine & Storage, Government of India. 2025. https://ppqs.gov.in/divisions/cib-rc/major-uses-of-pesticides",
+   "kind": "regulatory"
+  },
+  "fao_wheat_rusts": {
+   "citation": "The wheat rusts, in Bread Wheat: Improvement and Production (FAO Plant Production and Protection Series No. 30). Singh, R.P., Huerta-Espino, J. and Roelfs, A.P., FAO. 2002. https://www.fao.org/3/y4011e/y4011e0g.htm",
+   "kind": "biological"
+  },
+  "grdc_crown_rot": {
+   "citation": "Crown rot: an update on latest research; and Fusarium crown rot in central and northern cropping systems. Simpfendorfer, S. (NSW DPI) for the Grains Research and Development Corporation (GRDC). 2024. https://grdc.com.au/resources-and-publications/grdc-update-papers/tab-content/grdc-update-papers/2024/02/fusarium-crown-rot-in-central-and-northern-cropping-systems-its-all-a-numbers-game",
+   "kind": "biological"
+  },
+  "icar_crri_glh": {
+   "citation": "Advisory on management of green leafhopper in paddy. ICAR-Central Rice Research Institute (ICAR-CRRI), Cuttack. 2026.",
+   "kind": "biological"
+  },
+  "iiwbr_pocket_guide": {
+   "citation": "Wheat Cultivation in India: Pocket Guide (EB-52). ICAR-Indian Institute of Wheat and Barley Research (IIWBR), Karnal. 2023. https://iiwbr.org.in/wp-content/uploads/2023/08/EB-52-Wheat-Cultivation-in-India-Pocket-Guide.pdf",
+   "kind": "biological"
+  },
+  "irri_blb": {
+   "citation": "Rice bacterial blight (Xanthomonas oryzae pv. oryzae) screening and management guidance. International Rice Research Institute (IRRI) / CGIAR. 2023.",
+   "kind": "biological"
+  },
+  "moafw_strepto_draft": {
+   "citation": "Draft order on the Prohibition of Streptomycin + Tetracycline in agriculture (17 December 2021). Ministry of Agriculture and Farmers Welfare, Government of India. 2021.",
+   "kind": "regulatory"
+  },
+  "obusan_1982": {
+   "citation": "Effect of leaf wetness and constant temperatures on infection by Helminthosporium oryzae. Obusan, A., Nuque, F.L. and Vergel de Dios, T. (IRRI). 1982.",
+   "kind": "biological"
+  },
+  "tnau_glh": {
+   "citation": "Crop Protection: Pests of Rice - green leafhopper (Nephotettix virescens); and rice tungro management. Tamil Nadu Agricultural University (TNAU) Agritech Portal. 2023. https://agritech.tnau.ac.in/crop_protection/rice/crop_prot_crop_insectpest%20_cereals_paddy_m11.html",
+   "kind": "biological"
+  },
+  "yoshino_blast": {
+   "citation": "Rice blast forecasting models and their practical value: a review (Phytopathologia Mediterranea 56(2)). Katsantonis, D., Kadoglidou, K., Dramalis, C. and Puigdollers, P.. 2017. https://doi.org/10.14601/Phytopathol_Mediterr-18706",
+   "kind": "biological"
   }
  }
 }

@@ -1,5 +1,11 @@
 # Recommendation Engine Sourcing Audit
 
+> **Status: resolved on 20 December 2026.** Every dose was checked against the
+> Government of India's registration list and now carries a citation; see
+> [RECOMMENDER_V2.md](RECOMMENDER_V2.md) for what the check found, which was
+> more than missing citations. This file is kept as the record of the problem
+> that prompted it.
+
 Generated during handoff review, 2026-08-30. Covers `knowledge/knowledge_base.py`
 (treatment plans) and the weather risk thresholds, which were then in the
 prototype `knowledge/engine.py` (since removed; the live engine is `recommend/engine.py`).

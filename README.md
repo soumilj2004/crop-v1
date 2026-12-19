@@ -20,6 +20,24 @@ photo ─► Crop router ─► Disease model ─► Stage step ─► Weather �
 4. **Weather**: Open-Meteo, with approximate location from the IP address. The last good reading is cached for offline demos.
 5. **Recommendation**: rule-based engine (`recommend/engine.py`) plus a knowledge base (`knowledge/knowledge_base.py`). Diseases with no useful in-season spray (Tungro, Loose Smut, Crown & Root Rot) get vector control or seed treatment instead of a spray.
 
+### The advice layer, in order
+
+`/analyze` returns everything it always returned, plus one additive `advisory` key holding these five steps:
+
+| Step | What it does |
+|---|---|
+| Confidence gate | Below 60% confidence it refuses to recommend applying anything and asks for a better photograph; between 60% and 80% it shows the plan but asks the farmer to confirm the symptoms first |
+| Stage plan | The plan for this disease **and** stage, with each product's registered dose (per hectare, per acre, per 15 L knapsack tank), its resistance group, its pre-harvest interval and a citation |
+| Infection risk | Per-disease, over 3 past + 3 forecast days of hourly weather (`recommend/risk_models.py`) |
+| Urgency | What the risk and the plan add up to: act now, prepare, monitor, scout, or nothing to spray |
+| Spray window | The next hours where wind is 3-15 km/h, Delta T is 2-8 and no rain is due (`recommend/spray_window.py`) |
+
+Every response also carries its source list, a step-by-step decision trace, and a `"heuristic": true` marker on the parts that are engineering choices rather than published figures.
+
+**Infection risk is measured over days, not instants.** A fungus needs the leaf to stay *wet* for a certain number of hours at a temperature it likes, and how many hours depends on how warm it is: rice blast needs about 12 hours of dew at 16 C but only about 8 at 27 C. The old rule - "humidity above 80% and 22-32 C right now" - could not represent that. When only a single current reading is available the risk is capped at moderate and labelled a snapshot, because one reading cannot show how long the leaf was wet.
+
+**Every dose was checked against the Government of India's registration list** (CIB&RC, *Major Uses of Pesticides*). The check found more than missing citations: a dose at about double the registered maximum, products recommended for crop/disease pairs they are not registered for, products not registered in India at all, antibiotics under a prohibition order, and one disease whose weather advice was biologically backwards. See [docs/RECOMMENDER_V2.md](docs/RECOMMENDER_V2.md). Products that failed the check are listed in the code as "do not use" with the reason, and a test fails the build if any of them reappears.
+
 ## Results (held-out test splits, leak-free)
 
 | Model | Test accuracy | Macro-F1 | Test images |
@@ -37,7 +55,7 @@ photo ─► Crop router ─► Disease model ─► Stage step ─► Weather �
 **Honest limitations:**
 - Stage labels are computed from colour (pseudo-labels), not marked by experts.
 - A rice stage CNN only reached chance level, so rice uses the transparent HSV rule instead.
-- **Treatment doses aren't verified.** They have no cited sources ([audit](docs/SOURCING_AUDIT.md)), and a later check against India's registered-pesticide list found errors. The antibiotic advice and the crown rot advice are fixed, but at least one overstated dose and some unregistered products remain. Don't apply these doses in the field; follow the product label and a local agricultural officer.
+- **The treatment advice is not field-validated.** Every dose is now the Indian registration for that crop and disease, with a citation, and the weather thresholds come from published research ([what the check found](docs/RECOMMENDER_V2.md)). But no risk model here has been validated against real disease-incidence records in India, the classifiers' confidence scores are not calibrated, and leaf wetness is estimated from humidity and rain rather than measured. Treat it as decision support: read the product label, and confirm with a local agricultural officer before applying anything.
 
 ## How to run
 
@@ -82,8 +100,11 @@ docs/        Sourcing audit and archived notes
 |---|---|
 | `api/main.py` | FastAPI server; `POST /analyze` runs the whole pipeline (start here) |
 | `inference.py` | Loads models, predicts crop / disease, **HSV stage rule** (`estimate_rice_severity`) |
-| `recommend/engine.py` | Weather risk rules and treatment selection |
+| `recommend/engine.py` | The five advice steps: confidence gate, plan, risk, urgency, spray window |
+| `recommend/risk_models.py` | Per-disease infection risk from hours of leaf wetness over several days |
+| `recommend/spray_window.py` | When it is sensible to spray: wind, Delta T, rain |
 | `knowledge/knowledge_base.py` | Every disease × stage treatment plan (single source of truth) |
+| `knowledge/sources.py` | The bibliography every dose and threshold points at |
 | `weather/client.py` | Live weather and offline cache |
 | `scripts/train_efficientnet.py` | Training: transfer learning, two phases, MixUp/CutMix, class weights, EMA |
 | `scripts/leakproof_bootstrap.py` | Dedup and leak-free 70/15/15 split |

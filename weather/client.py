@@ -31,7 +31,7 @@ from pathlib import Path
 
 import requests
 from dataclasses import dataclass
-from typing import Optional
+from typing import Dict, List, Optional
 
 # Disk-backed fallback so a dead/blocked network cannot take the demo down.
 # Written on every successful live fetch; read only when the live fetch fails.
@@ -72,8 +72,12 @@ class WeatherClient:
         self._location_cache_time: float = 0
         self._weather_cache: Optional[WeatherData] = None
         self._weather_cache_time: float = 0
+        self._hourly_cache = None
+        self._hourly_cache_key = None
+        self._hourly_cache_time: float = 0
         self.LOCATION_CACHE_TTL = 3600  # 1 hour
         self.WEATHER_CACHE_TTL = 300    # 5 minutes
+        self.HOURLY_CACHE_TTL = 1800    # 30 minutes - hourly data changes slowly
     
     # --- WeatherClient.get_location ------------------------------------------
     # Approximate location from the IP address (cached for 1 hour).
@@ -167,6 +171,73 @@ class WeatherClient:
             print(f"Open-Meteo weather error: {e}")
             return None
     
+    # --- WeatherClient.get_hourly_series -------------------------------------
+    # Hourly weather for a few days behind and a few days ahead, which is what
+    # the infection-risk models need: how LONG the leaf stayed wet, and how warm
+    # it was while it did.
+    #
+    # Times come back in the location's own clock, so "the current hour" is the
+    # farmer's hour and not this computer's.
+    def get_hourly_series(self, latitude: float, longitude: float):
+        """Fetch past 3 days + next 3 days of hourly weather. None on failure."""
+        from recommend.risk_models import HourlyWeather
+
+        cache_key = (round(float(latitude), 2), round(float(longitude), 2))
+        if (self._hourly_cache and self._hourly_cache_key == cache_key
+                and (time.time() - self._hourly_cache_time) < self.HOURLY_CACHE_TTL):
+            return self._hourly_cache
+
+        try:
+            params = {
+                "latitude": latitude,
+                "longitude": longitude,
+                "hourly": "temperature_2m,relative_humidity_2m,precipitation,"
+                          "wind_speed_10m",
+                # Both the current and the legacy current_weather blocks are
+                # requested: whichever comes back tells us which hour is "now" at
+                # the location, which is what places the spray window in time.
+                "current": "temperature_2m,relative_humidity_2m,precipitation,"
+                           "wind_speed_10m",
+                "current_weather": "true",
+                "past_days": 3,
+                "forecast_days": 4,
+                "timezone": "auto",
+            }
+            resp = requests.get("https://api.open-meteo.com/v1/forecast",
+                                params=params, timeout=_NET_TIMEOUT * 2)
+            resp.raise_for_status()
+            data = resp.json()
+            hourly = data.get("hourly") or {}
+            times = hourly.get("time") or []
+            if not times:
+                return None
+            series = HourlyWeather(
+                times=times,
+                temperature_c=hourly.get("temperature_2m") or [],
+                humidity_pct=hourly.get("relative_humidity_2m") or [],
+                precipitation_mm=hourly.get("precipitation") or [],
+                wind_kph=hourly.get("wind_speed_10m") or [],
+                current_time=((data.get("current") or {}).get("time")
+                              or (data.get("current_weather") or {}).get("time")),
+            )
+            self._hourly_cache = series
+            self._hourly_cache_key = cache_key
+            self._hourly_cache_time = time.time()
+            return series
+        except Exception as e:
+            print(f"Open-Meteo hourly series error: {e}")
+            return None
+
+    # --- WeatherClient.get_hourly_for_current_location -----------------------
+    # The hourly series for wherever the user is. None if the location or the
+    # network is unavailable - the engine then falls back to a single reading
+    # and says so.
+    def get_hourly_for_current_location(self):
+        loc = self.get_location()
+        if not loc:
+            return None
+        return self.get_hourly_series(loc.latitude, loc.longitude)
+
     # ---------- disk-backed fallback ----------
 
     # --- WeatherClient._save_disk_cache --------------------------------------
@@ -252,6 +323,9 @@ class WeatherClient:
         self._location_cache_time = 0
         self._weather_cache = None
         self._weather_cache_time = 0
+        self._hourly_cache = None
+        self._hourly_cache_key = None
+        self._hourly_cache_time = 0
 
 
 # Singleton
@@ -271,6 +345,13 @@ def get_weather_client() -> WeatherClient:
 def fetch_live_weather() -> Optional[WeatherData]:
     """One-shot function to get current weather for the user's location."""
     return get_weather_client().get_weather_for_current_location()
+
+
+# --- fetch_hourly_series -----------------------------------------------------
+# One-line helper for api/main.py: the hourly series the risk models need.
+def fetch_hourly_series():
+    """Past 3 + next 3 days of hourly weather, or None if unavailable."""
+    return get_weather_client().get_hourly_for_current_location()
 
 
 if __name__ == "__main__":

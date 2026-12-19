@@ -2,41 +2,65 @@
 # FILE: recommend/engine.py
 #
 # WHAT THIS FILE DOES (simple English):
-#   Turns a diagnosis into advice. Given the crop, the disease, the severity
-#   stage and the current weather, it returns:
-#     - the treatment plan for that exact disease + stage (from the knowledge
-#       base in knowledge/knowledge_base.py),
-#     - a risk level (high / moderate / low) based on whether today's weather
-#       helps this type of pathogen spread,
-#     - honest caveats (e.g. "no antiviral exists for Tungro").
+#   Turns a diagnosis into advice. It takes what the models saw (crop, disease,
+#   stage, how confident they are) plus the weather, and answers five questions
+#   in order:
 #
-# WHY IT MATTERS:
-#   The same disease needs different action at different stages - e.g. an
-#   early fungal infection can be stopped with a spray, while some diseases
-#   (Loose Smut, Crown & Root Rot, Tungro) have no useful in-season spray at
-#   all, so the plan says so instead of recommending a useless chemical.
+#     1. CONFIDENCE GATE - is the diagnosis good enough to act on at all?
+#        Below 60% it refuses to tell anyone to apply chemicals. Between 60%
+#        and 80% it shows the plan but asks the farmer to confirm the symptoms
+#        first. This is the most important step: a confident-sounding spray
+#        recommendation off a bad photograph costs real money.
 #
-#   This file has NO machine learning - it is plain, deterministic rules, which
-#   makes it fully testable (see tests/test_recommend.py).
+#     2. TREATMENT PLAN - the plan written for this disease AND this stage,
+#        with every product's registered dose, its resistance-management group
+#        and its pre-harvest interval, and a citation for each.
+#
+#     3. INFECTION RISK - how favourable the weather has actually been, worked
+#        out over several days of hourly weather (see recommend/risk_models.py),
+#        not from one instant.
+#
+#     4. URGENCY - what that adds up to: spray now, get ready, watch, or there
+#        is nothing to spray.
+#
+#     5. SPRAY WINDOW - the next hours in which spraying is sensible at all
+#        (see recommend/spray_window.py).
+#
+#   Everything new is returned in one extra `advisory` key. Every field the
+#   older version returned is still returned, unchanged, so the web pages and
+#   the Android app keep working.
+#
+#   HONESTY RULES BUILT INTO THIS FILE:
+#     - Biological thresholds are cited; engineering choices are marked
+#       "heuristic": true in the response itself, not only in prose.
+#     - Every response carries its source list and a step-by-step decision
+#       trace, so any piece of advice can be explained at a review.
+#     - Where a disease cannot be rated from weather, the answer is "unknown"
+#       with the reason - never an invented risk level.
 # =============================================================================
 
-"""
-CropGuard AI - Recommendation Engine
-Pure Python, no ML dependencies. Deterministic, fully testable.
+"""CropGuard AI - recommendation engine."""
 
-Knowledge data lives in knowledge.knowledge_base (the canonical data layer).
-This engine imports from there and adds risk assessment + recommendation logic.
-"""
-
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional
-from weather.client import WeatherData
 
+from weather.client import WeatherData
 from knowledge.knowledge_base import (
-    Stage, DiseaseType, TreatmentPlan, DiseaseInfo,
+    Stage, DiseaseType, TreatmentPlan, DiseaseInfo, Product, DoNotUse,
     RICE_KNOWLEDGE, WHEAT_KNOWLEDGE, DISEASE_KEY_MAP,
 )
+from knowledge.sources import describe_sources
+from recommend.risk_models import (
+    HourlyWeather, RiskAssessment, assess_infection_risk,
+)
+from recommend.spray_window import find_spray_window, describe_limits, delta_t
+
+
+# ENGINEERING CHOICE, not a published figure: the confidence cut-offs. Reported
+# as heuristic in every response that uses them.
+CONFIDENCE_APPLY_MIN = 0.60     # below this, recommend applying nothing
+CONFIDENCE_CONFIRM_MIN = 0.80   # below this, ask for symptom confirmation first
 
 
 # --- RiskLevel ---------------------------------------------------------------
@@ -49,7 +73,8 @@ class RiskLevel(str, Enum):
 
 
 # --- RecommendationResult ----------------------------------------------------
-# Everything the engine returns, bundled into one object.
+# Everything the engine returns. Every field up to `caveats` was in version 1
+# and is unchanged; `advisory` is the only addition.
 @dataclass
 class RecommendationResult:
     crop: str
@@ -58,202 +83,335 @@ class RecommendationResult:
     pathogen: str
     disease_type: str
     typical_symptoms: List[str]
-    stage: Stage
+    stage: Optional[Stage]
     confidence: float
     risk_level: RiskLevel
     risk_reason: str
     treatment: TreatmentPlan
     weather: Optional[WeatherData]
     caveats: List[str]
+    advisory: Dict = field(default_factory=dict)
 
 
 RICE_CLASS_MAP = DISEASE_KEY_MAP["rice"]
 WHEAT_CLASS_MAP = DISEASE_KEY_MAP["wheat"]
 
 
-# ============================================================
-# WEATHER RISK MODULATION
-# ============================================================
-# One weather rule per pathogen TYPE (t = temperature C, h = humidity %,
-# r = rainfall mm). If the rule is true, today's weather favours that
-# pathogen, so the risk is HIGH. Example: fungi like warm (22-32 C) and very
-# humid (>= 80%) weather.
-WEATHER_RISK_RULES = {
-    DiseaseType.FUNGAL: {
-        "threshold": lambda t, h, r: h >= 80 and 22 <= t <= 32,
-        "high_msg": "High humidity and warm temperatures favor fungal spore germination and spread",
-        "low_msg": "Conditions less favorable for fungal development"
-    },
-    DiseaseType.BACTERIAL: {
-        "threshold": lambda t, h, r: h >= 75 and r > 5,
-        "high_msg": "High humidity with rainfall favors bacterial ooze and splash dispersal",
-        "low_msg": "Dry conditions reduce bacterial spread"
-    },
-    DiseaseType.SEEDBORNE_FUNGAL: {
-        "threshold": lambda t, h, r: 18 <= t <= 24 and h >= 60,
-        "high_msg": "Moderate temperatures with humidity favor spore release at flowering",
-        "low_msg": "Conditions less favorable for spore dispersal"
-    },
-}
-
-# Diseases that a single weather reading can't rate. The answer is UNKNOWN,
-# with the reason, instead of an invented risk level.
-NOT_WEATHER_RATED = {
-    DiseaseType.VIRAL: "Tungro spreads through leafhoppers, so weather alone can't rate the risk; scout for the vector",
-    DiseaseType.SOILBORNE_FUNGAL: "Crown and root rot damage depends on moisture and heat stress over the season, so today's weather can't rate the risk",
-}
+# --- _weather_snapshot -------------------------------------------------------
+# The single current reading as a plain dict, or None. A missing value stays
+# missing: nothing is substituted for it.
+def _weather_snapshot(weather: Optional[WeatherData]) -> Optional[Dict]:
+    if weather is None:
+        return None
+    return {
+        "temperature_c": weather.temperature_c,
+        "humidity_pct": weather.humidity_pct,
+        "rainfall_mm": weather.rainfall_mm,
+        "wind_kph": weather.wind_kph,
+        "source": weather.source,
+    }
 
 
 # --- assess_weather_risk -----------------------------------------------------
-# Decides HIGH / MODERATE / LOW risk from today's weather for this type
-# of pathogen. Returns UNKNOWN if there is no weather data.
-def assess_weather_risk(disease_type: DiseaseType, weather: Optional[WeatherData]) -> tuple[RiskLevel, str]:
-    """Assess disease risk based on current weather."""
-    if disease_type in NOT_WEATHER_RATED:
-        return RiskLevel.UNKNOWN, NOT_WEATHER_RATED[disease_type]
-    
-    if weather is None:
-        return RiskLevel.UNKNOWN, "Weather data unavailable; cannot assess environmental risk"
-    
-    rule = WEATHER_RISK_RULES.get(disease_type)
-    if not rule:
-        return RiskLevel.UNKNOWN, "No risk rule defined for this disease type"
-    
-    t = weather.temperature_c
-    h = weather.humidity_pct
-    r = weather.rainfall_mm
-    
-    # If any required value is None, return UNKNOWN
-    if t is None or h is None or r is None:
-        return RiskLevel.UNKNOWN, "Weather data incomplete; cannot assess environmental risk"
-    
-    is_high = rule["threshold"](t, h, r)
-    
-    if is_high:
-        return RiskLevel.HIGH, rule["high_msg"]
-    
-    # Not high risk - check a softer 'moderate' band before calling it low.
-    # Check moderate conditions
-    if disease_type == DiseaseType.FUNGAL:
-        if h >= 70 and 18 <= t <= 35:
-            return RiskLevel.MODERATE, "Moderate humidity and temperature; some fungal risk"
-    elif disease_type == DiseaseType.BACTERIAL:
-        if h >= 65:
-            return RiskLevel.MODERATE, "Elevated humidity; bacterial spread possible"
-    elif disease_type == DiseaseType.SEEDBORNE_FUNGAL:
-        if 18 <= t <= 24 and h >= 60:
-            return RiskLevel.MODERATE, "Moderate conditions for spore release at flowering"
-    
-    return RiskLevel.LOW, rule["low_msg"]
+# Kept for callers from version 1. The real work is in recommend/risk_models.py;
+# this wrapper just maps the answer onto the old (level, reason) pair.
+def assess_weather_risk(disease_key: str,
+                        weather: Optional[WeatherData] = None,
+                        hourly: Optional[HourlyWeather] = None):
+    assessment = assess_infection_risk(disease_key, hourly,
+                                      _weather_snapshot(weather))
+    return RiskLevel(assessment.level), assessment.reason
 
 
-# ============================================================
-# MAIN RECOMMENDATION ENGINE
-# ============================================================
+# --- _confidence_gate --------------------------------------------------------
+# Step 1. Decides whether the diagnosis may be acted on, and what the farmer
+# should be asked to do first.
+def _confidence_gate(confidence: float, disease_key: str) -> Dict:
+    if disease_key == "healthy":
+        return {
+            "decision": "no_action_needed",
+            "may_apply_treatment": False,
+            "message": "The leaf looks healthy. Nothing to apply.",
+            "thresholds": {"apply_minimum": CONFIDENCE_APPLY_MIN,
+                           "confirm_minimum": CONFIDENCE_CONFIRM_MIN},
+            "heuristic": True,
+        }
+    if confidence < CONFIDENCE_APPLY_MIN:
+        decision, may_apply, message = "too_low_to_act", False, (
+            f"The diagnosis is only {confidence:.0%} confident, which is too low "
+            f"to recommend applying anything. Take another photograph of a "
+            f"single leaf, filling the frame, in good light. If the diagnosis "
+            f"stays uncertain, show the leaf to a local agricultural officer "
+            f"before buying any chemical.")
+    elif confidence < CONFIDENCE_CONFIRM_MIN:
+        decision, may_apply, message = "confirm_symptoms_first", True, (
+            f"The diagnosis is {confidence:.0%} confident, which is not certain. "
+            f"Check the listed symptoms against your crop first, and only then "
+            f"follow the plan below.")
+    else:
+        decision, may_apply, message = "proceed", True, (
+            f"The diagnosis is {confidence:.0%} confident. Check the symptoms "
+            f"match, then follow the plan below.")
+    return {
+        "decision": decision,
+        "may_apply_treatment": may_apply,
+        "message": message,
+        "thresholds": {"apply_minimum": CONFIDENCE_APPLY_MIN,
+                       "confirm_minimum": CONFIDENCE_CONFIRM_MIN},
+        "heuristic": True,
+        "note": "These cut-offs are an engineering choice, not a measured "
+                "figure, and the model's confidence scores are not calibrated.",
+    }
+
+
+# --- _product_payload --------------------------------------------------------
+# One product, with its dose expressed every way a farmer may need it.
+def _product_payload(product: Product) -> Dict:
+    return {
+        "name": product.name,
+        "registered_for": product.registered_for,
+        "dose": product.dose_lines(),
+        "pre_harvest_interval_days": product.phi_days,
+        "resistance_group": product.moa_group,
+        "note": product.note,
+        "source": product.source,
+    }
+
+
+# --- _urgency ----------------------------------------------------------------
+# Step 4. What the risk and the plan add up to.
+def _urgency(risk: RiskAssessment, plan: TreatmentPlan,
+             stage: Optional[Stage], gate: Dict) -> Dict:
+    if not gate["may_apply_treatment"]:
+        return {"priority": "confirm_diagnosis",
+                "message": "Confirm what the disease is before doing anything else."}
+    if plan.withholds_spray:
+        return {"priority": "no_spray_available",
+                "message": "There is no spray to apply for this case. The actions "
+                           "listed are the ones that work."}
+    if risk.level == "high":
+        return {"priority": "act_now",
+                "message": "The weather has been favourable for infection. Treat "
+                           "at the next suitable spray window rather than waiting."}
+    if risk.level == "moderate":
+        return {"priority": "prepare",
+                "message": "Conditions are partly favourable. Have the product "
+                           "ready and check the crop every two or three days."}
+    if risk.level == "unknown":
+        return {"priority": "scout",
+                "message": "The weather cannot tell you the risk for this one. Go "
+                           "and look at the crop, and count what needs counting."}
+    return {"priority": "monitor",
+            "message": "Conditions have not favoured infection. Keep watching; "
+                       "treat only if the disease spreads."}
+
+
 # --- RecommendationEngine ----------------------------------------------------
-# The main recommendation logic.
 class RecommendationEngine:
-    """Generates treatment recommendations from diagnosis + weather."""
-    
+    """Generates treatment recommendations from a diagnosis plus weather."""
+
     def __init__(self):
         self.rice_kb = RICE_KNOWLEDGE
         self.wheat_kb = WHEAT_KNOWLEDGE
         self.rice_map = RICE_CLASS_MAP
         self.wheat_map = WHEAT_CLASS_MAP
-    
-    # --- RecommendationEngine.get_recommendation -----------------------------
-    # Main function: crop + disease + stage (+ weather) -> full recommendation
-    # (treatment plan, risk level, reason, caveats).
+
+    # --- RecommendationEngine.get_recommendation ----------------------------
+    # The whole pipeline. Signature unchanged from version 1 apart from the
+    # optional `hourly` series.
     def get_recommendation(
         self,
         crop: str,
         disease_class: str,
         stage: Optional[str],
         confidence: float,
-        weather: Optional[WeatherData] = None
+        weather: Optional[WeatherData] = None,
+        hourly: Optional[HourlyWeather] = None,
     ) -> RecommendationResult:
         """
-        Generate full recommendation.
-        
         Args:
             crop: "rice" or "wheat"
-            disease_class: Model output class name (e.g., "Blast", "Leaf Rust")
-            stage: "early", "mid", "late", or None (for Healthy or rice without stage)
-            confidence: Model confidence (0-1)
-            weather: Optional WeatherData for risk assessment
+            disease_class: model output class, e.g. "Blast"
+            stage: "early", "mid", "late", or None
+            confidence: model confidence, 0-1
+            weather: the single current reading, if any
+            hourly: hourly series (past and forecast), if any
         """
         crop = crop.lower()
-        
         if crop == "rice":
-            kb = self.rice_kb
-            class_map = self.rice_map
+            kb, class_map = self.rice_kb, self.rice_map
         elif crop == "wheat":
-            kb = self.wheat_kb
-            class_map = self.wheat_map
+            kb, class_map = self.wheat_kb, self.wheat_map
         else:
             raise ValueError(f"Unsupported crop: {crop}")
-        
-        # Map model class to KB key
-        # Translate the model's class name (e.g. 'Leaf Rust') into the knowledge
-        # base key (e.g. 'leaf_rust').
+
         kb_key = class_map.get(disease_class)
         if not kb_key:
             raise ValueError(f"Unknown disease class for {crop}: {disease_class}")
-        
-        disease_info = kb[kb_key]
-        
-        # Healthy leaves have no stage; unknown stage text falls back to 'mid'.
-        # Determine stage
+        disease_info: DiseaseInfo = kb[kb_key]
+        trace: List[str] = [f"Model says {crop} / {disease_class} "
+                            f"({confidence:.0%} confident)."]
+
+        # ---- stage ---------------------------------------------------------
         if disease_class == "Healthy" or kb_key == "healthy":
             stage_enum = Stage.NONE
         elif stage:
             try:
                 stage_enum = Stage(stage.lower())
             except ValueError:
-                stage_enum = Stage.MID  # fallback
+                stage_enum = Stage.MID   # fallback for an unexpected label
+                trace.append(f"Stage {stage!r} not recognised; used the mid-stage "
+                             f"plan.")
         else:
-            # No stage provided (e.g., rice without stage model)
             stage_enum = None
-        
-        # Pick the treatment plan written for this exact disease AND stage.
-        # Get treatment
+
+        # ---- treatment plan for this disease AND stage ----------------------
         if stage_enum is not None:
-            fallback_stage = Stage.NONE if stage_enum == Stage.NONE else Stage.MID
-            treatment = disease_info.treatments.get(stage_enum, disease_info.treatments[fallback_stage])
+            fallback = Stage.NONE if stage_enum == Stage.NONE else Stage.MID
+            treatment = disease_info.treatments.get(
+                stage_enum, disease_info.treatments[fallback])
+            if stage_enum != Stage.NONE:
+                trace.append(f"Using the {stage_enum.value}-stage plan.")
         else:
-            # No stage available (rice without stage model) - use MID as general guidance
-            treatment = disease_info.treatments.get(Stage.MID, disease_info.treatments[Stage.NONE])
-        
-        # Risk from weather (healthy leaves are always low risk).
-        # Weather risk - Healthy always LOW risk
+            treatment = disease_info.treatments.get(
+                Stage.MID, disease_info.treatments[Stage.NONE])
+            trace.append("No stage was available; used the mid-stage plan as "
+                         "general guidance.")
+
+        # ---- step 1: confidence gate ----------------------------------------
+        gate = _confidence_gate(confidence, kb_key)
+        trace.append(f"Confidence gate: {gate['decision']}.")
+
+        # ---- step 3: infection risk -----------------------------------------
+        snapshot = _weather_snapshot(weather)
         if kb_key == "healthy":
-            risk_level = RiskLevel.LOW
-            risk_reason = "No disease detected"
+            risk = assess_infection_risk("healthy")
         else:
-            risk_level, risk_reason = assess_weather_risk(disease_info.disease_type, weather)
-        
-        # Caveats
-        caveats = []
+            risk = assess_infection_risk(kb_key, hourly, snapshot)
+        risk_level = RiskLevel(risk.level)
+        trace.append(
+            f"Infection risk {risk.level} by the {risk.method} model"
+            + (f" over {risk.days_assessed} days." if risk.days_assessed
+               else ".")
+        )
+
+        # ---- step 4: urgency -------------------------------------------------
+        urgency = _urgency(risk, treatment, stage_enum, gate)
+        trace.append(f"Urgency: {urgency['priority']}.")
+
+        # ---- step 5: spray window -------------------------------------------
+        if treatment.withholds_spray or not gate["may_apply_treatment"]:
+            window = None
+            trace.append("No spray window worked out: there is nothing to spray.")
+        else:
+            window = find_spray_window(hourly)
+            trace.append("Spray window: "
+                         + ("found." if window.found else "none in the next 48 h."))
+
+        # ---- caveats (version 1 behaviour, kept) -----------------------------
+        caveats: List[str] = []
         if stage_enum is not None and stage_enum != Stage.NONE:
             caveats.append(
-                "⚠ Severity stage is estimated from heuristic image analysis (HSV lesion ratio), "
-                "not expert-annotated ground truth. Treat as indicative only."
+                "Severity stage is estimated from heuristic image analysis (HSV "
+                "lesion ratio), not expert-annotated ground truth. Treat as "
+                "indicative only."
             )
         elif stage_enum is None:
-            # Rice without stage model
             caveats.append(
-                "Automatic severity staging is not available for rice -- "
-                "this is general guidance for the disease, not adjusted for "
-                "how advanced it is. See README for why."
+                "Automatic severity staging is not available for rice -- this is "
+                "general guidance for the disease, not adjusted for how advanced "
+                "it is. See README for why."
             )
         if disease_info.disease_type == DiseaseType.VIRAL:
-            caveats.append("No antiviral treatment exists; management is 100% vector control.")
-        if disease_info.disease_type in (DiseaseType.SEEDBORNE_FUNGAL, DiseaseType.SOILBORNE_FUNGAL):
+            caveats.append("No antiviral treatment exists; management is 100% "
+                           "vector control.")
+        if disease_info.disease_type in (DiseaseType.SEEDBORNE_FUNGAL,
+                                        DiseaseType.SOILBORNE_FUNGAL):
             caveats.append(
-                "No effective in-season foliar treatment exists. "
-                "Control is via seed treatment (next season) and cultural practices."
+                "No effective in-season foliar treatment exists. Control is via "
+                "seed treatment (next season) and cultural practices."
             )
-        
+        if not gate["may_apply_treatment"] and kb_key != "healthy":
+            caveats.append(gate["message"])
+        if treatment.phi_days:
+            caveats.append(
+                f"Do not spray within {treatment.phi_days} days of harvest with "
+                f"the product that has the longest waiting period in this plan."
+            )
+        caveats.append(
+            "Doses are the Indian registrations (CIB&RC) for this crop and "
+            "disease. The product label is the legal authority: read it, and "
+            "confirm with a local agricultural officer before applying anything."
+        )
+
+        # ---- the additive advisory ------------------------------------------
+        source_keys = (list(treatment.sources)
+                       + list(risk.sources)
+                       + ([disease_info.spread_conditions_source]
+                          if disease_info.spread_conditions_source else [])
+                       + (list(window.sources) if window and window.found else []))
+        advisory = {
+            "confidence_gate": gate,
+            "stage_plan": {
+                "stage": stage_enum.value if stage_enum else None,
+                "action": treatment.action,
+                "timing": treatment.timing,
+                "withholds_spray": treatment.withholds_spray,
+                "products": [_product_payload(p) for p in treatment.products],
+                "pre_harvest_interval_days": treatment.phi_days,
+                "cultural": treatment.cultural,
+            },
+            "infection_risk": {
+                "level": risk.level,
+                "reason": risk.reason,
+                "method": risk.method,
+                "days_assessed": risk.days_assessed,
+                "favourable_days": risk.favourable_days,
+                "notes": risk.notes,
+                "heuristic": risk.heuristic,
+            },
+            "urgency": urgency,
+            "spray_window": (
+                {
+                    "found": window.found,
+                    "start_time": window.start_time,
+                    "hours": window.hours,
+                    "reason": window.reason,
+                    "conditions": window.conditions,
+                    "rejected_examples": window.rejected_examples,
+                    "limits": describe_limits(),
+                    "heuristic": window.heuristic,
+                } if window else {
+                    "found": False,
+                    "reason": "Not applicable: there is no spray to apply for "
+                              "this case.",
+                }
+            ),
+            "do_not_use": [
+                {"name": d.name, "reason": d.reason, "source": d.source}
+                for d in disease_info.do_not_use
+            ],
+            "scouting_threshold": disease_info.scouting_threshold,
+            "spread_conditions": disease_info.spread_conditions,
+            "current_conditions": (
+                {**snapshot,
+                 "delta_t": delta_t(snapshot.get("temperature_c"),
+                                   snapshot.get("humidity_pct"))}
+                if snapshot else None
+            ),
+            "decision_trace": trace,
+            "sources": describe_sources(
+                source_keys + [d.source for d in disease_info.do_not_use]
+            ),
+            "limitations": [
+                "No risk model here has been validated against field "
+                "disease-incidence records in India.",
+                "The classifiers' confidence scores are not calibrated, so the "
+                "confidence gate rests on raw softmax outputs.",
+                "Leaf wetness is estimated from humidity and rain, not measured.",
+            ],
+        }
+
         return RecommendationResult(
             crop=crop.capitalize(),
             disease_key=kb_key,
@@ -264,18 +422,19 @@ class RecommendationEngine:
             stage=stage_enum,
             confidence=confidence,
             risk_level=risk_level,
-            risk_reason=risk_reason,
+            risk_reason=risk.reason,
             treatment=treatment,
             weather=weather,
-            caveats=caveats
+            caveats=caveats,
+            advisory=advisory,
         )
 
 
 # Singleton
 _engine: Optional[RecommendationEngine] = None
 
+
 # --- get_engine --------------------------------------------------------------
-# Creates the engine once and reuses it (singleton).
 def get_engine() -> RecommendationEngine:
     global _engine
     if _engine is None:
@@ -285,81 +444,62 @@ def get_engine() -> RecommendationEngine:
 
 # --- recommend ---------------------------------------------------------------
 # Short-cut wrapper around get_engine().get_recommendation().
-def recommend(
-    crop: str,
-    disease_class: str,
-    stage: Optional[str],
-    confidence: float,
-    weather: Optional[WeatherData] = None
-) -> RecommendationResult:
+def recommend(crop: str, disease_class: str, stage: Optional[str],
+              confidence: float, weather: Optional[WeatherData] = None,
+              hourly: Optional[HourlyWeather] = None) -> RecommendationResult:
     """Convenience function."""
-    return get_engine().get_recommendation(crop, disease_class, stage, confidence, weather)
+    return get_engine().get_recommendation(crop, disease_class, stage, confidence,
+                                          weather, hourly)
 
 
 # --- format_recommendation_text ----------------------------------------------
-# Turns a result into readable plain text (used for printing/testing).
+# Readable plain text, for printing and for checking by eye.
 def format_recommendation_text(result: RecommendationResult) -> str:
-    """Format recommendation as human-readable text."""
-    lines = []
-    lines.append(f"=== CropGuard AI Recommendation ===")
-    lines.append(f"Crop: {result.crop}")
-    lines.append(f"Disease: {result.disease_name} ({result.pathogen})")
-    lines.append(f"Type: {result.disease_type.replace('_', ' ').title()}")
-    lines.append(f"Confidence: {result.confidence:.1%}")
+    lines = ["=== CropGuard AI Recommendation ===",
+             f"Crop: {result.crop}",
+             f"Disease: {result.disease_name} ({result.pathogen})",
+             f"Type: {result.disease_type.replace('_', ' ').title()}",
+             f"Confidence: {result.confidence:.1%}"]
     if result.stage and result.stage != Stage.NONE:
         lines.append(f"Severity Stage: {result.stage.value.capitalize()}")
-    lines.append("")
-    lines.append(f"Risk Level: {result.risk_level.value.upper()}")
-    lines.append(f"Risk Reason: {result.risk_reason}")
-    lines.append("")
-    lines.append("--- Treatment ---")
-    lines.append(f"Action: {result.treatment.action}")
-    lines.append(f"Chemical: {result.treatment.chemical}")
-    lines.append(f"Dosage: {result.treatment.dosage}")
-    lines.append(f"Timing: {result.treatment.timing}")
-    lines.append("")
-    lines.append("--- Cultural Controls ---")
-    for c in result.treatment.cultural:
-        lines.append(f"  * {c}")
-    lines.append("")
-    lines.append("--- Weather Context ---")
+    gate = result.advisory.get("confidence_gate", {})
+    if gate:
+        lines += ["", f"Confidence gate: {gate['decision']}", gate["message"]]
+    lines += ["", f"Risk Level: {result.risk_level.value.upper()}",
+              f"Risk Reason: {result.risk_reason}", "", "--- Treatment ---",
+              f"Action: {result.treatment.action}",
+              f"Chemical: {result.treatment.chemical}",
+              f"Dosage: {result.treatment.dosage}",
+              f"Timing: {result.treatment.timing}"]
+    for product in result.treatment.products:
+        dose = product.dose_lines()
+        lines.append(f"  * {product.name} [{product.moa_group}]")
+        lines.append(f"      {dose['per_hectare']} per hectare"
+                     + (f"; {dose['per_knapsack_tank_15l']} per 15 L knapsack tank"
+                        if dose["per_knapsack_tank_15l"] else ""))
+        if product.phi_days is not None:
+            lines.append(f"      Do not spray within {product.phi_days} days of "
+                         f"harvest")
+    lines += ["", "--- Cultural Controls ---"]
+    lines += [f"  * {c}" for c in result.treatment.cultural]
+    for entry in result.advisory.get("do_not_use", []):
+        lines.append(f"DO NOT USE: {entry['name']} - {entry['reason']}")
+    window = result.advisory.get("spray_window", {})
+    if window:
+        lines += ["", "--- Spray window ---", window.get("reason", "")]
+    lines += ["", "--- Weather Context ---"]
     w = result.weather
-    if w is not None and all(getattr(w, a, None) is not None for a in ('temperature_c', 'humidity_pct', 'rainfall_mm')):
-        lines.append(f"Temperature: {w.temperature_c} C")
-        lines.append(f"Humidity: {w.humidity_pct}%")
-        lines.append(f"Rainfall: {w.rainfall_mm} mm")
+    if w is not None and all(getattr(w, a, None) is not None
+                             for a in ("temperature_c", "humidity_pct",
+                                       "rainfall_mm")):
+        lines += [f"Temperature: {w.temperature_c} C",
+                  f"Humidity: {w.humidity_pct}%",
+                  f"Rainfall: {w.rainfall_mm} mm"]
         if w.wind_kph:
             lines.append(f"Wind: {w.wind_kph} km/h")
     else:
         lines.append("Weather data unavailable")
     if result.caveats:
         lines.append("")
-        for caveat in result.caveats:
-            lines.append(f"CAVEAT: {caveat}")
+        lines += [f"CAVEAT: {c}" for c in result.caveats]
     return "\n".join(lines)
-
-
-if __name__ == "__main__":
-    # Quick test
-    engine = RecommendationEngine()
-    
-    # Test rice blast early
-    result = engine.get_recommendation("rice", "Blast", "early", 0.95)
-    print(f"Rice Blast Early:")
-    print(f"  Action: {result.treatment.action}")
-    print(f"  Chemical: {result.treatment.chemical}")
-    print(f"  Dosage: {result.treatment.dosage}")
-    print(f"  Caveats: {result.caveats}")
-    
-    # Test wheat loose smut
-    result = engine.get_recommendation("wheat", "Loose Smut", "mid", 0.90)
-    print(f"\nWheat Loose Smut Mid:")
-    print(f"  Action: {result.treatment.action}")
-    print(f"  Chemical: {result.treatment.chemical}")
-    print(f"  Caveats: {result.caveats}")
-    
-    # Test weather risk
-    weather = WeatherData(temperature_c=28, humidity_pct=85, rainfall_mm=10, wind_kph=5)
-    result = engine.get_recommendation("rice", "Blast", "early", 0.95, weather)
-    print(f"\nWith weather (28°C, 85% humidity, 10mm rain):")
-    print(f"  Risk: {result.risk_level.value} - {result.risk_reason}")

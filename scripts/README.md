@@ -17,6 +17,10 @@ Run everything from the repository root.
 `training_orchestrator.py` runs the training phases in order; `training_dashboard.py` is a Streamlit front end for it.
 `demo_preflight.py` checks a folder of demo images against the running server.
 
+`export_knowledge_base.py` writes the Android app's copy of the treatment knowledge base from
+the Python one. Run it after any change to `knowledge/knowledge_base.py`; `--check` fails if the
+checked-in copy is stale, which the test suite enforces.
+
 ## Other folders
 
 - `smoke/`: manual checks that need trained weights in `models/` and images in `data/`.

@@ -39,7 +39,10 @@ class CropRepository(context: Context) {
         }
         val (crop, disease, stage) = inference
         val weather = weatherRepository.fetch(coordinates)
-        val rec = RecommendationEngine.get(appContext).recommend(crop.label, disease.label, stage?.stage, weather)
+        // The disease confidence drives the confidence gate: below 60% the engine refuses to
+        // recommend applying anything, and between 60% and 80% it asks for symptom confirmation.
+        val rec = RecommendationEngine.get(appContext)
+            .recommend(crop.label, disease.label, stage?.stage, weather, disease.confidence)
 
         return AnalyzeResponseDto(
             detectedCrop = crop.label,
@@ -59,7 +62,14 @@ class CropRepository(context: Context) {
             riskLevel = rec.riskLevel,
             riskReason = rec.riskReason,
             treatment = rec.treatment,
-            caveats = rec.caveats + listOfNotNull(stage?.caveat)
+            caveats = rec.caveats + listOfNotNull(stage?.caveat),
+            gateDecision = rec.gate.decision,
+            gateMessage = rec.gate.message,
+            mayApplyTreatment = rec.gate.mayApplyTreatment,
+            products = rec.products,
+            doNotUse = rec.doNotUse,
+            scoutingThreshold = rec.scoutingThreshold,
+            sources = rec.sources
         )
     }
 }

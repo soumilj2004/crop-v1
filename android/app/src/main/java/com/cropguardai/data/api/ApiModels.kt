@@ -1,5 +1,7 @@
 package com.cropguardai.data.api
 
+import com.cropguardai.knowledge.KbDoNotUse
+import com.cropguardai.knowledge.KbProduct
 import com.google.gson.annotations.SerializedName
 
 data class WeatherDto(
@@ -36,5 +38,14 @@ data class AnalyzeResponseDto(
     @SerializedName("risk_level") val riskLevel: String,
     @SerializedName("risk_reason") val riskReason: String,
     val treatment: TreatmentDto,
-    val caveats: List<String> = emptyList()
+    val caveats: List<String> = emptyList(),
+    // Added in version 2. The confidence gate decides whether applying anything may be
+    // recommended at all; the rest carries the registered products and what must not be used.
+    @SerializedName("gate_decision") val gateDecision: String? = null,
+    @SerializedName("gate_message") val gateMessage: String? = null,
+    @SerializedName("may_apply_treatment") val mayApplyTreatment: Boolean? = null,
+    val products: List<KbProduct>? = null,
+    @SerializedName("do_not_use") val doNotUse: List<KbDoNotUse>? = null,
+    @SerializedName("scouting_threshold") val scoutingThreshold: String? = null,
+    val sources: List<String>? = null
 )

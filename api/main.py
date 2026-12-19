@@ -18,6 +18,11 @@
 #   /health      which models are available
 #   /predict     disease only, when the crop is already known
 #   /recommend   treatment from typed-in values (no photo)
+#
+# Every response carries an additive "advisory" key: the confidence gate, the
+# multi-day infection risk, the urgency, the next spray window, the products
+# with their registered doses and waiting periods, what must NOT be used, the
+# source list and a step-by-step decision trace.
 #   /weather     current weather only
 #   /model-info  validation accuracy read from the training history files
 #   /diseases    list of diseases supported for a crop
@@ -46,7 +51,7 @@ from PIL import Image
 
 from inference import get_model_manager, ModelManager
 from recommend.engine import get_engine, RecommendationResult, WeatherData
-from weather.client import fetch_live_weather, WeatherClient
+from weather.client import fetch_live_weather, fetch_hourly_series, WeatherClient
 
 # Create the web application object. Every @app.get / @app.post below adds a URL.
 app = FastAPI(title="CropGuard AI", version="1.0.0")
@@ -149,6 +154,7 @@ class RecommendResponse(BaseModel):
     treatment: Dict[str, Any]
     weather: Optional[Dict[str, Any]]
     caveats: List[str]
+    advisory: Optional[Dict[str, Any]] = None
 
 
 # --- recommend ---------------------------------------------------------------
@@ -196,7 +202,8 @@ async def recommend(req: RecommendRequest):
             "wind_kph": weather.wind_kph if weather else None,
             "source": weather.source if weather else "none"
         } if weather else None,
-        caveats=result.caveats
+        caveats=result.caveats,
+        advisory=result.advisory
     )
 
 
@@ -226,6 +233,9 @@ class AnalyzeResponse(BaseModel):
     risk_reason: str
     treatment: Dict[str, Any]
     caveats: List[str]
+    # Everything added in version 2 lives in this one additive key, so every
+    # field above keeps the meaning it always had.
+    advisory: Optional[Dict[str, Any]] = None
 
 
 # --- analyze -----------------------------------------------------------------
@@ -271,8 +281,11 @@ async def analyze(file: UploadFile = File(...)):
             # stage_probs not computed here to keep it simple; could add if needed
     
     # 5. Fetch live weather
-    # STEP 4 - live weather (falls back to the last saved reading if offline).
+    # STEP 4 - live weather (falls back to the last saved reading if offline),
+    # plus the hourly series the infection-risk models need. Without the series
+    # the engine falls back to the single reading and labels it a snapshot.
     weather_data = fetch_live_weather()
+    hourly_series = fetch_hourly_series()
     
     # 6. Generate recommendation
     result = get_engine().get_recommendation(
@@ -280,7 +293,8 @@ async def analyze(file: UploadFile = File(...)):
         disease_class=disease,
         stage=stage,
         confidence=disease_conf,
-        weather=weather_data
+        weather=weather_data,
+        hourly=hourly_series
     )
     
     return AnalyzeResponse(
@@ -311,7 +325,8 @@ async def analyze(file: UploadFile = File(...)):
             "timing": result.treatment.timing,
             "cultural": result.treatment.cultural
         },
-        caveats=result.caveats
+        caveats=result.caveats,
+        advisory=result.advisory
     )
 
 

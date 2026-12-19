@@ -279,11 +279,56 @@ fun ResultScreen(imageUri: Uri?, result: AnalyzeResponseDto, onAnalyzeAnother: (
             Text(result.riskReason, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
+        // Step 1 of the advice: is the diagnosis good enough to act on? Shown BEFORE the
+        // treatment, because below 60% confidence the honest answer is "take a better photo",
+        // not a spray recommendation.
+        if (!result.gateMessage.isNullOrBlank()) {
+            val blocked = result.mayApplyTreatment == false &&
+                !result.disease.equals("Healthy", ignoreCase = true)
+            Card(colors = CardDefaults.cardColors(containerColor = if (blocked) Color(0xFFFFE2E2) else Color(0xFFE8F1FB))) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        if (blocked) "Not confident enough to recommend a treatment" else "Before you treat",
+                        fontWeight = FontWeight.Bold,
+                        color = if (blocked) Color(0xFF8A1F1F) else Color(0xFF1F4E8A)
+                    )
+                    Text(result.gateMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        if (!result.scoutingThreshold.isNullOrBlank()) {
+            InfoCard("Count before you spray", { Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.primary) }) {
+                Text(result.scoutingThreshold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
         InfoCard("Recommended management", { Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }) {
             TreatmentField("Recommended action", result.treatment.action)
             TreatmentField("Chemical treatment", result.treatment.chemical)
             TreatmentField("Dosage", result.treatment.dosage)
             TreatmentField("Application timing", result.treatment.timing)
+            result.products.orEmpty().forEach { product ->
+                Divider(Modifier.padding(vertical = 5.dp))
+                Text(product.name, fontWeight = FontWeight.SemiBold)
+                product.registeredFor?.takeIf { it.isNotBlank() }?.let {
+                    Text("Registered in India for - $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                product.dose?.let { dose ->
+                    dose.perHectare?.let { BulletText("$it per hectare") }
+                    dose.perAcre?.let { BulletText("$it per acre") }
+                    dose.perKnapsackTank?.let { BulletText("$it per 15 litre knapsack tank") }
+                }
+                product.preHarvestIntervalDays?.let {
+                    BulletText("Do not spray within $it days of harvest")
+                }
+                product.resistanceGroup?.takeIf { it.isNotBlank() }?.let {
+                    BulletText("Resistance group: $it - alternate between groups rather than repeating one")
+                }
+                product.note?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (!result.treatment.cultural.isNullOrEmpty()) {
                 Divider(Modifier.padding(vertical = 5.dp))
                 Text("Cultural and preventive practices", fontWeight = FontWeight.SemiBold)
@@ -291,9 +336,27 @@ fun ResultScreen(imageUri: Uri?, result: AnalyzeResponseDto, onAnalyzeAnother: (
             }
         }
 
+        if (!result.doNotUse.isNullOrEmpty()) {
+            InfoCard("Do not use", { Icon(Icons.Default.ErrorOutline, null, tint = MaterialTheme.colorScheme.error) }) {
+                result.doNotUse.orEmpty().forEach { entry ->
+                    Text(entry.name, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                    Text(entry.reason, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+        }
+
         if (allCaveats.isNotEmpty()) {
             InfoCard("Important caveats", { Icon(Icons.Default.Info, null, tint = Color(0xFF8A6200)) }) {
                 allCaveats.forEach { BulletText(it) }
+            }
+        }
+        if (!result.sources.isNullOrEmpty()) {
+            InfoCard("Where this advice comes from", { Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.primary) }) {
+                result.sources.orEmpty().forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                }
             }
         }
         Text("CropGuard AI provides image-based decision support, not a substitute for confirmation by an agricultural expert. Verify treatment suitability and product labels locally before application.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
