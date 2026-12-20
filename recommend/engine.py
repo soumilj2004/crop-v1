@@ -47,6 +47,7 @@ from typing import Dict, List, Optional
 
 from weather.client import WeatherData
 from knowledge.knowledge_base import (
+    STATE_RESTRICTION_NOTE,
     Stage, DiseaseType, TreatmentPlan, DiseaseInfo, Product, DoNotUse,
     RICE_KNOWLEDGE, WHEAT_KNOWLEDGE, DISEASE_KEY_MAP,
 )
@@ -178,6 +179,19 @@ def _product_payload(product: Product) -> Dict:
     }
 
 
+# --- _held_back_plan ---------------------------------------------------------
+# What is returned instead of a treatment when the diagnosis is too uncertain.
+def _held_back_plan() -> TreatmentPlan:
+    return TreatmentPlan(
+        action="Do not apply anything yet - the diagnosis is too uncertain",
+        timing="After the diagnosis is confirmed",
+        cultural=["Photograph one leaf again, filling the frame, in good light",
+                  "If it stays uncertain, show the leaf to a local agricultural "
+                  "officer before buying any chemical"],
+        withholds_spray=True,
+    )
+
+
 # --- _urgency ----------------------------------------------------------------
 # Step 4. What the risk and the plan add up to.
 def _urgency(risk: RiskAssessment, plan: TreatmentPlan,
@@ -282,6 +296,12 @@ class RecommendationEngine:
         gate = _confidence_gate(confidence, kb_key)
         trace.append(f"Confidence gate: {gate['decision']}.")
 
+        # Below the cut-off the plan itself is held back, so that no page or app
+        # reading the older fields can show a dose for an uncertain diagnosis.
+        if gate["decision"] == "too_low_to_act":
+            treatment = _held_back_plan()
+            trace.append("Treatment plan held back until the diagnosis is confirmed.")
+
         # ---- step 3: infection risk -----------------------------------------
         snapshot = _weather_snapshot(weather)
         if kb_key == "healthy":
@@ -333,6 +353,10 @@ class RecommendationEngine:
             )
         if not gate["may_apply_treatment"] and kb_key != "healthy":
             caveats.append(gate["message"])
+        if any(STATE_RESTRICTION_NOTE in (p.note or "") for p in treatment.products):
+            caveats.append("Growing basmati, or rice for export? "
+                           + STATE_RESTRICTION_NOTE.replace("this product", "products in this plan")
+                           .replace("buying it", "buying"))
         if treatment.phi_days:
             caveats.append(
                 f"Do not spray within {treatment.phi_days} days of harvest with "

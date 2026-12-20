@@ -198,3 +198,26 @@ def test_android_knowledge_base_carries_no_antibiotics():
             assert "strepto" not in blob, (key, stage)
             assert "tetracycline" not in blob, (key, stage)
     assert "strepto" in text, "the do-not-use entry should still explain why"
+
+
+def test_low_confidence_gives_no_product_or_dose_anywhere():
+    for crop, disease in (("rice", "Blast"), ("rice", "Tungro"), ("wheat", "Leaf Rust")):
+        result = get_engine().get_recommendation(crop, disease, "early", 0.59)
+        assert result.treatment.chemical == "None"
+        assert result.treatment.dosage == "N/A"
+        assert result.advisory["stage_plan"]["products"] == []
+
+
+def test_products_restricted_by_states_on_rice_say_so():
+    flagged = set()
+    for disease in ("Blast", "Tungro"):
+        for stage in ("early", "mid"):
+            result = get_engine().get_recommendation("rice", disease, stage, 0.9)
+            assert any("basmati" in c for c in result.caveats)
+            for p in result.advisory["stage_plan"]["products"]:
+                assert "basmati" in (p["note"] or ""), p["name"]
+                flagged.add(p["name"].split()[0])
+    assert flagged == {"Tricyclazole", "Isoprothiolane", "Thiamethoxam",
+                       "Imidacloprid", "Buprofezin"}
+    wheat = get_engine().get_recommendation("wheat", "Leaf Rust", "early", 0.9)
+    assert not any("basmati" in c for c in wheat.caveats)

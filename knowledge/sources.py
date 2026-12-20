@@ -75,6 +75,20 @@ _ALL = [
         note="Used for the green leafhopper (tungro vector) products only.",
     ),
     Source(
+        key="state_basmati_orders",
+        title="Punjab Government bans 12 insecticides on basmati rice for 60 days "
+              "(notification of 15 July 2025; secondary report)",
+        publisher="TeamLease RegTech",
+        year=2025,
+        kind="regulatory",
+        url="https://www.teamleaseregtech.com/updates/article/44635/government-of-punjab-bans-12-insecticides-on-basmati-rice-for-60-days-/",
+        note="Covers tricyclazole, buprofezin, thiamethoxam and imidacloprid. The "
+             "High Court stayed it in August 2025. Haryana's 60-day paddy order of "
+             "2022 (reported by The Tribune) also covered isoprothiolane. These "
+             "are news and compliance reports, not the gazette text, and no check "
+             "was possible of which orders apply in a given season.",
+    ),
+    Source(
         key="moafw_strepto_draft",
         title="Draft order on the Prohibition of Streptomycin + Tetracycline in "
               "agriculture (17 December 2021)",

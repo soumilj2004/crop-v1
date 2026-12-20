@@ -50,6 +50,18 @@ snapshot, because one reading says nothing about duration.
 spraying makes sense at all - wind 3-15 km/h, Delta T 2-8, no rain due. Delta T is computed from
 temperature and humidity using Stull's (2011) wet-bulb formula.
 
+## Added after a second check (20 December)
+
+- **State orders.** Registration is national, but Punjab, Haryana and Uttar Pradesh have stopped
+  several of these products on basmati or paddy for a season because of export residue limits.
+  Tricyclazole, isoprothiolane, thiamethoxam, imidacloprid and buprofezin now carry a warning to
+  check this season's state order. A 2020 central draft order also proposed prohibiting tricyclazole
+  and buprofezin; both were still in the 2025 registration list.
+- **Low confidence.** Below 60% the product and dose are now removed from the response. Before this
+  the gate said "do not apply" while the older fields still carried the dose.
+- **Demo page.** `demo.html` now shows the products, spray timing, do-not-use list and sources. The
+  other pages show the older fields only.
+
 ## Honesty posture
 
 Biological thresholds are cited. The two things that are our choice - how many favourable days

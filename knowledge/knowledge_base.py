@@ -31,7 +31,7 @@
 
 """CropGuard AI - treatment knowledge base, with a citation on every dose."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional
 from enum import Enum
 
@@ -1113,6 +1113,39 @@ WHEAT_KNOWLEDGE: Dict[str, DiseaseInfo] = {
         },
     ),
 }
+
+
+# ============================================================
+# STATE RESTRICTIONS ON RICE
+# ============================================================
+# National registration is not the whole story: some states have stopped the
+# sale and use of registered products on basmati or paddy for a season, because
+# residues led to rejected exports. The orders are short and change every year,
+# so the app warns and sends the farmer to check, instead of claiming that an
+# order is or is not in force today.
+STATE_RESTRICTED_ON_RICE = ("Tricyclazole", "Buprofezin", "Thiamethoxam",
+                            "Imidacloprid", "Isoprothiolane")
+STATE_RESTRICTION_NOTE = (
+    "Some states have restricted this product on basmati or paddy in past "
+    "seasons because of export residue limits. Check this season's state order "
+    "before buying it, above all for basmati."
+)
+
+
+def _add_state_restriction_notes(kb: Dict[str, DiseaseInfo]) -> None:
+    for info in kb.values():
+        for plan in info.treatments.values():
+            restricted = False
+            for i, product in enumerate(plan.products):
+                if product.name.startswith(STATE_RESTRICTED_ON_RICE):
+                    note = " ".join(filter(None, [product.note, STATE_RESTRICTION_NOTE]))
+                    plan.products[i] = replace(product, note=note)
+                    restricted = True
+            if restricted:
+                plan.sources.append("state_basmati_orders")
+
+
+_add_state_restriction_notes(RICE_KNOWLEDGE)
 
 
 # ============================================================

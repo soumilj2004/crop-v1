@@ -199,13 +199,14 @@
        },
        "pre_harvest_interval_days": 30,
        "resistance_group": "FRAC 16.1 (melanin biosynthesis inhibitor)",
-       "note": "The registration list gives 225-300 g active ingredient per hectare, which is this amount of the 75% WP product.",
+       "note": "The registration list gives 225-300 g active ingredient per hectare, which is this amount of the 75% WP product. Some states have restricted this product on basmati or paddy in past seasons because of export residue limits. Check this season's state order before buying it, above all for basmati.",
        "source": "cibrc_fungicides"
       }
      ],
      "sources": [
       "cibrc_fungicides",
-      "yoshino_blast"
+      "yoshino_blast",
+      "state_basmati_orders"
      ]
     },
     "mid": {
@@ -233,7 +234,7 @@
        },
        "pre_harvest_interval_days": 30,
        "resistance_group": "FRAC 16.1 (melanin biosynthesis inhibitor)",
-       "note": null,
+       "note": "Some states have restricted this product on basmati or paddy in past seasons because of export residue limits. Check this season's state order before buying it, above all for basmati.",
        "source": "cibrc_fungicides"
       },
       {
@@ -248,13 +249,14 @@
        },
        "pre_harvest_interval_days": 60,
        "resistance_group": "FRAC 6 (phospholipid biosynthesis)",
-       "note": "Waiting period is 60 days, so it is only for early in the season, not near harvest.",
+       "note": "Waiting period is 60 days, so it is only for early in the season, not near harvest. Some states have restricted this product on basmati or paddy in past seasons because of export residue limits. Check this season's state order before buying it, above all for basmati.",
        "source": "cibrc_fungicides"
       }
      ],
      "sources": [
       "cibrc_fungicides",
-      "yoshino_blast"
+      "yoshino_blast",
+      "state_basmati_orders"
      ]
     },
     "late": {
@@ -519,7 +521,7 @@
        },
        "pre_harvest_interval_days": 14,
        "resistance_group": "IRAC 4A (neonicotinoid)",
-       "note": null,
+       "note": "Some states have restricted this product on basmati or paddy in past seasons because of export residue limits. Check this season's state order before buying it, above all for basmati.",
        "source": "cibrc_insecticides"
       },
       {
@@ -534,14 +536,15 @@
        },
        "pre_harvest_interval_days": 40,
        "resistance_group": "IRAC 4A (neonicotinoid)",
-       "note": "Waiting period is 40 days - not for use close to harvest.",
+       "note": "Waiting period is 40 days - not for use close to harvest. Some states have restricted this product on basmati or paddy in past seasons because of export residue limits. Check this season's state order before buying it, above all for basmati.",
        "source": "cibrc_insecticides"
       }
      ],
      "sources": [
       "cibrc_insecticides",
       "tnau_glh",
-      "icar_crri_glh"
+      "icar_crri_glh",
+      "state_basmati_orders"
      ]
     },
     "mid": {
@@ -569,7 +572,7 @@
        },
        "pre_harvest_interval_days": 14,
        "resistance_group": "IRAC 4A (neonicotinoid)",
-       "note": null,
+       "note": "Some states have restricted this product on basmati or paddy in past seasons because of export residue limits. Check this season's state order before buying it, above all for basmati.",
        "source": "cibrc_insecticides"
       },
       {
@@ -584,14 +587,15 @@
        },
        "pre_harvest_interval_days": 20,
        "resistance_group": "IRAC 16 (moulting inhibitor)",
-       "note": "A different mode of action from the neonicotinoids, so alternate with them rather than repeating one.",
+       "note": "A different mode of action from the neonicotinoids, so alternate with them rather than repeating one. Some states have restricted this product on basmati or paddy in past seasons because of export residue limits. Check this season's state order before buying it, above all for basmati.",
        "source": "cibrc_insecticides"
       }
      ],
      "sources": [
       "cibrc_insecticides",
       "tnau_glh",
-      "icar_crri_glh"
+      "icar_crri_glh",
+      "state_basmati_orders"
      ]
     },
     "late": {
@@ -1225,6 +1229,10 @@
   "obusan_1982": {
    "citation": "Effect of leaf wetness and constant temperatures on infection by Helminthosporium oryzae. Obusan, A., Nuque, F.L. and Vergel de Dios, T. (IRRI). 1982.",
    "kind": "biological"
+  },
+  "state_basmati_orders": {
+   "citation": "Punjab Government bans 12 insecticides on basmati rice for 60 days (notification of 15 July 2025; secondary report). TeamLease RegTech. 2025. https://www.teamleaseregtech.com/updates/article/44635/government-of-punjab-bans-12-insecticides-on-basmati-rice-for-60-days-/",
+   "kind": "regulatory"
   },
   "tnau_glh": {
    "citation": "Crop Protection: Pests of Rice - green leafhopper (Nephotettix virescens); and rice tungro management. Tamil Nadu Agricultural University (TNAU) Agritech Portal. 2023. https://agritech.tnau.ac.in/crop_protection/rice/crop_prot_crop_insectpest%20_cereals_paddy_m11.html",

@@ -142,7 +142,7 @@ class RecommendationEngine(private val kb: KbFile) {
             stage != null -> stage.lowercase().takeIf { it in setOf("early", "mid", "late") } ?: "mid"
             else -> null
         }
-        val treatment = when (stageKey) {
+        val plan = when (stageKey) {
             null -> info.treatments["mid"] ?: info.treatments.getValue("none")
             "none" -> info.treatments.getValue("none")
             else -> info.treatments[stageKey] ?: info.treatments.getValue("mid")
@@ -151,6 +151,17 @@ class RecommendationEngine(private val kb: KbFile) {
         val (risk, reason) = if (healthy) "low" to "No disease detected" else assessRisk(info.type, weather)
 
         val gate = confidenceGate(confidence, healthy)
+        // Same rule as recommend/engine.py: no product or dose for an uncertain diagnosis.
+        val treatment = if (gate.mayApplyTreatment || healthy) plan else KbTreatment(
+            action = "Do not apply anything yet - the diagnosis is too uncertain",
+            chemical = "None",
+            dosage = "N/A",
+            timing = "After the diagnosis is confirmed",
+            cultural = listOf(
+                "Photograph one leaf again, filling the frame, in good light",
+                "If it stays uncertain, show the leaf to a local agricultural officer before buying any chemical"
+            )
+        )
 
         val caveats = mutableListOf<String>()
         if (stageKey != null && stageKey != "none") caveats += "Severity stage is estimated from image analysis, not expert-annotated ground truth. Treat as indicative only."

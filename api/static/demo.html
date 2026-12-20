@@ -441,7 +441,7 @@ function wxBlock(w){
 function txBlock(t){
   if(!t) return '<div class="tv none">No treatment plan returned.</div>';
   var rows=[['Action',t.action,0],['Chemical',t.chemical,1],['Dosage',t.dosage,1],
-            ['Timing',t.timing,0],['Cultural',t.cultural,0]];
+            ['Timing',t.timing,0],['Cultural',[].concat(t.cultural||[]).join('. '),0]];
   return rows.map(function(r){
     var cls=r[1]?(r[2]?'tv mono':'tv'):'tv none';
     return '<div class="trow"><div class="tk">'+r[0]+'</div><div class="'+cls+'">'+
@@ -456,6 +456,29 @@ var IC={chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="
  info:'<circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'};
 function card(t,i,b,c){return '<div class="card '+(c||'')+'">'+(t?'<div class="card-h"><svg viewBox="0 0 24 24">'+
   IC[i]+'</svg>'+t+'</div>':'')+b+'</div>';}
+
+/* Version 2 advice: registered products, spray timing, what not to use, sources. */
+function row(k,html){return '<div class="trow"><div class="tk">'+k+'</div><div class="tv">'+html+'</div></div>';}
+function advCards(a){
+  if(!a) return '';
+  var h='', p=a.stage_plan||{}, u=a.urgency||{}, w=a.spray_window||{}, g=a.confidence_gate||{};
+  var next=(u.message?row('Priority',esc(u.message)):'')+(g.message?row('Confidence',esc(g.message)):'')+
+    (a.scouting_threshold?row('Count first',esc(a.scouting_threshold)):'')+
+    (p.products&&p.products.length&&w.reason?row('Spray time',esc(w.reason)):'');
+  if(next) h+=card('What to do next','eye',next);
+  if(p.products&&p.products.length) h+=card('Registered products','flask',p.products.map(function(x){
+    var o=x.dose||{}, b=[];
+    if(o.per_acre) b.push(esc(o.per_acre)+' per acre');
+    if(o.per_knapsack_tank_15l) b.push(esc(o.per_knapsack_tank_15l)+' per 15 L tank');
+    if(!b.length&&o.per_hectare) b.push(esc(o.per_hectare));
+    if(x.pre_harvest_interval_days!=null) b.push('stop '+esc(x.pre_harvest_interval_days)+' days before harvest');
+    return row(esc(x.name),b.join(' &middot; ')+(x.note?'<br><small>'+esc(x.note)+'</small>':''));}).join(''));
+  if(a.do_not_use&&a.do_not_use.length) h+=card('Do not use','alert',a.do_not_use.map(function(x){
+    return row(esc(x.name),esc(x.reason));}).join(''));
+  if(a.sources&&a.sources.length) h+=card('Sources','info','<ul>'+a.sources.map(function(x){
+    return '<li style="overflow-wrap:anywhere">'+esc(x.citation)+'</li>';}).join('')+'</ul>','cav');
+  return h;
+}
 
 function render(d){
   var conf=pct(d.disease_confidence), risk=String(d.risk_level||'').toLowerCase(),
@@ -476,6 +499,7 @@ function render(d){
   h+=card('Weather-driven risk','alert','<div class="risk '+esc(risk)+'"><svg viewBox="0 0 24 24">'+
     IC.alert+'</svg><div><h4>'+esc(titl(d.risk_level))+' risk</h4><p>'+esc(d.risk_reason)+'</p></div></div>');
   h+=card('Recommended action','flask',txBlock(d.treatment));
+  if(!healthy) h+=advCards(d.advisory);
   if(d.typical_symptoms&&d.typical_symptoms.length)
     h+=card('What to look for','eye','<ul class="sym">'+d.typical_symptoms.map(function(s){
       return '<li>'+esc(s)+'</li>';}).join('')+'</ul>');
